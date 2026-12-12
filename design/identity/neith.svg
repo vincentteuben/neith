@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="NEITH — The Embrace">
+  <defs>
+    <g id="wing" fill="currentColor">
+      <path d="M22 14 C9 21 5 31 11 40 C16 47 26 49 31 60 C28 49 19 43 15 36 C10 28 15 20 22 14Z"/>
+      <path d="M6 28 C1 37 4 46 12 51 C18 55 25 55 31 62 C27 52 16 48 10 43 C6 39 5 34 6 28Z"/>
+      <path d="M5 44 C7 53 16 59 24 59 C27 59 29 60 31 62 C26 55 19 54 13 51 C9 49 7 47 5 44Z"/>
+    </g>
+    <clipPath id="globe"><circle cx="32" cy="35" r="11"/></clipPath>
+  </defs>
+  <path fill="currentColor" d="M32 2 Q33 10 38 11 Q33 12 32 19 Q31 12 26 11 Q31 10 32 2Z"/>
+  <use href="#wing" xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#wing"/>
+  <use href="#wing" xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#wing" transform="translate(64 0) scale(-1 1)"/>
+  <g fill="none" stroke="currentColor" stroke-width="1.6">
+    <circle cx="32" cy="35" r="11"/>
+    <g clip-path="url(#globe)">
+      <ellipse cx="32" cy="35" rx="5.4" ry="11"/>
+      <path d="M32 24V46 M21 35H43 M22 30H42 M22 40H42"/>
+    </g>
+  </g>
+</svg>
