@@ -1,5 +1,7 @@
 # NEITH — Universal Mesh Networking
 
+**TDD experimental rewrite.** See [TDD delivery review](TDD.md) for measured coverage, limitations and the independent protocol suite. The historical baseline measurements below refer to main. Run `sh test/tdd.sh` and optionally `python3 test/mutation.py`. NULL only; no live deployment.
+
 **Small by design. Not by optimization.**
 
 First local implementation, 12 December 2026. A freestanding C++11 network layer using the Radio byte contract. Target: a complete RADIO + NEITH stack in approximately 1 KiB of RAM, even on an 8-bit Arduino. This is a design target, not a measured AVR acceptance result.
