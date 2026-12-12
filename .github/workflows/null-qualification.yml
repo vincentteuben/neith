@@ -1,0 +1,22 @@
+name: NULL qualification
+on:
+  push:
+    paths:
+      - 'test/lab/**'
+      - '.github/workflows/null-qualification.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s test/lab -p 'test_*.py'
+      - run: python3 test/lab/suite.py --profile smoke --output results-smoke
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: null-qualification
+          path: results-smoke/
