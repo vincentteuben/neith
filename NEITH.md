@@ -1,4 +1,6 @@
-# NEITH RC1 — v0.1 local wire and behavior
+# NEITH — v0.1 wire and historical RC1 behavior
+
+RC2 retains the wire format but changes cache, receive and work-budget behavior. See [RC2.md](RC2.md) for current behavior; the details below describe historical RC1, not the RC2 defaults.
 
 ## Contract
 

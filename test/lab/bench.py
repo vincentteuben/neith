@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic, process-local qualification of the unchanged RC1 core."""
+"""Deterministic, process-local qualification of the pinned RC2 core."""
 import argparse
 import collections
 import ctypes as C
@@ -19,7 +19,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[2]
 PIN = {
-    "neith.cpp": "ec1f8204fc1627758deeaad6112cbebf138fee32",
+    "neith.cpp": "d6277e5e6f2d959036b5fa447ef523ab1eb6b3cf",
     "neith.h": "42cd6f03b6dd57b358a7bb40a2a1620d42a03008",
     "radio.h": "d9a1116035f40e4df6fc6007081b7438aea0c197",
 }
@@ -31,9 +31,9 @@ def freeze(build):
     for name, expected in PIN.items():
         data = (ROOT / "src" / name).read_bytes()
         if git_blob(data) != expected:
-            raise RuntimeError("RC1 freeze violation: " + name)
+            raise RuntimeError("RC2 freeze violation: " + name)
         (build / name).write_bytes(data)
-    artifact = build / "rc1.so"
+    artifact = build / "rc2.so"
     compiler = os.environ.get("CXX", "g++")
     flags = ["-std=c++11", "-O2", "-fPIC", "-Wall", "-Wextra"]
     core_flags = [*flags, "-ffreestanding"]

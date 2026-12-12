@@ -2,12 +2,19 @@ name: NULL qualification
 on:
   push:
     paths:
-      - 'test/lab/**'
+      - 'src/**'
+      - 'test/**'
       - '.github/workflows/null-qualification.yml'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  protocol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh test/rc2.sh
   smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 30

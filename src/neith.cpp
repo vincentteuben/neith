@@ -1,5 +1,5 @@
 // =============================================================================
-// NEITH RC1 - Universal Mesh Networking
+// NEITH RC2 - Universal Mesh Networking
 // Small by design. Not by optimization.
 // APP <--> NEITH (NWK) <--> RADIO (MAC)
 // NULL acceptance only.
@@ -9,10 +9,17 @@
 #ifndef NEITH_NEIGHBORS
 #define NEITH_NEIGHBORS 4
 #endif
-#ifndef NEITH_DUPLICATES
-#define NEITH_DUPLICATES 8
+#ifndef NEITH_SOURCES
+#define NEITH_SOURCES 2048
 #endif
-static_assert( NEITH_NEIGHBORS > 0 && NEITH_DUPLICATES > 0, "Empty cache" );
+#ifndef NEITH_INBOX
+#define NEITH_INBOX 16
+#endif
+#ifndef NEITH_RX_BUDGET
+#define NEITH_RX_BUDGET 4096
+#endif
+static_assert( NEITH_NEIGHBORS > 0 && NEITH_SOURCES > 0 &&
+               NEITH_INBOX > 0 && NEITH_RX_BUDGET > 0, "Empty capacity" );
 
 namespace {
 constexpr uint64_t broadcast = UINT64_MAX;
@@ -24,7 +31,13 @@ constexpr size_t max_body = mac_header + 255 + crc_size;
 static_assert( nwk_header + NEITH_MAX_PAYLOAD <= 255, "Payload exceeds Radio frame" );
 
 struct Peer { uint64_t address; uint32_t time; bool valid; };
-struct Stamp { uint64_t address; uint32_t id, time; };
+// A 64-sequence replay window per source. Never evict a live source
+// to admit another: resource exhaustion must not reopen an old window.
+struct Stamp {
+    uint64_t address, seen;
+    uint32_t newest, time;
+    bool valid;
+};
 struct Decoder {
     uint8_t bytes[max_body];
     size_t length;
@@ -33,11 +46,11 @@ struct Decoder {
 struct Node {
     uint64_t address;
     uint32_t now, next_hello, sequence;
-    bool ready, announced, occupied;
-    size_t cursor;
+    bool ready, announced;
+    size_t head, count;
     Peer peers[NEITH_NEIGHBORS];
-    Stamp recent[NEITH_DUPLICATES];
-    NeithPacket mailbox;
+    Stamp recent[NEITH_SOURCES];
+    NeithPacket mailbox[NEITH_INBOX];
     Decoder rx;
 };
 Node node;
@@ -104,8 +117,6 @@ bool send_frame( uint8_t kind, uint8_t hops, uint64_t source,
 void expire() {
     for( auto& p : node.peers )
         if( p.valid && node.now - p.time >= retention ) p.valid = false;
-    for( auto& s : node.recent )
-        if( s.id && node.now - s.time >= retention ) s.id = 0;
 }
 
 void hear( uint64_t address ) {
@@ -123,18 +134,47 @@ void hear( uint64_t address ) {
     node.peers[choice] = { address, node.now, true };
 }
 
+size_t source_index( uint64_t source ) {
+    // Fold the complete EUID into a bounded table index.
+    uint32_t key = uint32_t(source) ^ uint32_t(source >> 32);
+    key ^= key >> 16;
+    key *= 0x7feb352du;
+    key ^= key >> 15;
+    return key % NEITH_SOURCES;
+}
+
+bool live( const Stamp& s ) {
+    return s.valid && node.now - s.time < retention;
+}
+
 bool already_seen( uint64_t source, uint32_t id ) {
-    size_t choice = node.cursor;
-    for( size_t offset = 0; offset < NEITH_DUPLICATES; ++offset ) {
-        size_t i = (node.cursor + offset) % NEITH_DUPLICATES;
-        const Stamp& s = node.recent[i];
-        if( s.id && s.address == source && s.id == id ) return true;
-        const Stamp& old = node.recent[choice];
-        if( old.id && (!s.id || node.now - s.time > node.now - old.time) )
-            choice = i;
+    size_t index = source_index( source );
+    size_t choice = NEITH_SOURCES;
+    for( size_t offset = 0; offset < NEITH_SOURCES; ++offset ) {
+        Stamp& s = node.recent[index];
+        if( live(s) && s.address == source ) {
+            uint32_t forward = id - s.newest;
+            if( !forward ) return true;
+            if( forward < 0x80000000u ) {
+                s.seen = forward >= 64 ? uint64_t(1) : (s.seen << forward) | 1;
+                s.newest = id;
+            } else {
+                uint32_t back = s.newest - id;
+                if( back >= 64 ) return true;
+                uint64_t bit = uint64_t(1) << back;
+                if( s.seen & bit ) return true;
+                s.seen |= bit;
+            }
+            s.time = node.now;
+            return false;
+        }
+        if( !live(s) && choice == NEITH_SOURCES ) choice = index;
+        // Never-used slots terminate a probe; expired slots are tombstones.
+        if( !s.valid ) break;
+        if( ++index == NEITH_SOURCES ) index = 0;
     }
-    node.recent[choice] = { source, id, node.now };
-    node.cursor = (choice + 1) % NEITH_DUPLICATES;
+    if( choice == NEITH_SOURCES ) return true;
+    node.recent[choice] = { source, 1, id, node.now, true };
     return false;
 }
 
@@ -142,12 +182,13 @@ bool already_seen( uint64_t source, uint32_t id ) {
 // Local delivery / RX decoder
 // =============================================================================
 bool deliver( uint64_t source, uint64_t destination, const uint8_t* bytes, size_t count ) {
-    if( node.occupied ) return false;
-    node.mailbox.source = source;
-    node.mailbox.destination = destination;
-    node.mailbox.length = uint8_t(count);
-    for( size_t i = 0; i < count; ++i ) node.mailbox.payload[i] = bytes[i];
-    node.occupied = true;
+    if( node.count == NEITH_INBOX ) return false;
+    NeithPacket& packet = node.mailbox[(node.head + node.count) % NEITH_INBOX];
+    packet.source = source;
+    packet.destination = destination;
+    packet.length = uint8_t(count);
+    for( size_t i = 0; i < count; ++i ) packet.payload[i] = bytes[i];
+    ++node.count;
     return true;
 }
 
@@ -226,12 +267,12 @@ bool neith_init( uint64_t address ) {
     if( address == broadcast ) return false;
     node.address = address;
     node.now = node.next_hello = node.sequence = 0;
-    node.cursor = 0;
-    node.announced = node.occupied = false;
+    node.head = node.count = 0;
+    node.announced = false;
     node.rx.length = 0;
     node.rx.open = node.rx.escaped = node.rx.rejected = false;
     for( auto& p : node.peers ) p.valid = false;
-    for( auto& s : node.recent ) s.id = 0;
+    for( auto& s : node.recent ) s.valid = false;
     node.ready = true;
     return true;
 }
@@ -246,7 +287,7 @@ void neith_update( uint32_t now_ms ) {
         node.announced = true;
     }
     uint8_t byte;
-    for( unsigned i = 0; i < 1024 && radio_rx(byte); ++i ) decode( byte );
+    for( unsigned i = 0; i < NEITH_RX_BUDGET && node.count < NEITH_INBOX && radio_rx(byte); ++i ) decode( byte );
 }
 
 bool neith_unicast( uint64_t destination, const void* payload, size_t count ) {
@@ -256,11 +297,13 @@ bool neith_broadcast( const void* payload, size_t count ) {
     return transmit( broadcast, payload, count );
 }
 bool neith_receive( NeithPacket& packet ) {
-    if( !node.occupied ) return false;
-    packet.source = node.mailbox.source;
-    packet.destination = node.mailbox.destination;
-    packet.length = node.mailbox.length;
-    for( size_t i = 0; i < packet.length; ++i ) packet.payload[i] = node.mailbox.payload[i];
-    node.occupied = false;
+    if( !node.count ) return false;
+    const NeithPacket& first = node.mailbox[node.head];
+    packet.source = first.source;
+    packet.destination = first.destination;
+    packet.length = first.length;
+    for( size_t i = 0; i < packet.length; ++i ) packet.payload[i] = first.payload[i];
+    node.head = (node.head + 1) % NEITH_INBOX;
+    --node.count;
     return true;
 }
