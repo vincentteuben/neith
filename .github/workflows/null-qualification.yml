@@ -14,12 +14,14 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - run: sh test/rc3.sh
+      - run: sudo apt-get update && sudo apt-get install -y libssl-dev
+      - run: sh test/rc4.sh
   smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libssl-dev
       - run: python3 -m unittest discover -s test/lab -p 'test_*.py'
       - run: python3 test/lab/suite.py --profile smoke --output results-smoke
       - uses: actions/upload-artifact@v4
@@ -32,6 +34,7 @@ jobs:
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libssl-dev
       - run: python3 -m unittest discover -s test/lab -p 'test_*.py'
       - run: python3 test/lab/suite.py --profile full --output results-full --timeout 3600
       - uses: actions/upload-artifact@v4
@@ -44,6 +47,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libssl-dev
       - run: |
           mkdir -p results-controls
           set -o pipefail
@@ -58,6 +62,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libssl-dev
       - run: |
           mkdir -p results-paced
           set -o pipefail

@@ -1,5 +1,5 @@
 // =============================================================================
-// NEITH RC3 - Universal Mesh Networking
+// NEITH RC4 - Universal Mesh Networking
 // Small by design. Not by optimization.
 // APP <--> NEITH (NWK) <--> RADIO (MAC)
 // NULL acceptance only.
@@ -61,8 +61,50 @@ struct Node {
     NeithPacket mailbox[NEITH_INBOX];
 
     Decoder rx;
+
+    bool managed, clock_set;
+    NeithStorage storage;
+    NeithAuth auth;
+    NeithLimits limits;
+    NeithStats stats;
+    uint32_t origin_credit, forward_credit, credit_time;
 };
 Node node;
+
+// Saturating counters and fixed-point token buckets (1000 units per frame).
+void increment( uint32_t& v ) {
+    if( v != UINT32_MAX ) ++v;
+}
+
+bool persist( size_t slot, const NeithRecord& record ) {
+    if( !node.managed ) return true;
+    if( node.storage.save( node.storage.context, node.address, slot, record ) ) return true;
+    increment( node.stats.storage_faults );
+    node.ready = false;
+    node.head = node.count = 0;
+    return false;
+}
+
+uint32_t refill( uint32_t credit, uint16_t burst, uint16_t rate, uint32_t elapsed ) {
+    uint64_t total = uint64_t(credit) + uint64_t(rate) * elapsed;
+    uint32_t ceiling = uint32_t(burst) * 1000;
+    return total > ceiling ? ceiling : uint32_t(total);
+}
+
+bool permit( bool origin ) {
+    if( !node.managed ) return true;
+    uint32_t& credit = origin ? node.origin_credit : node.forward_credit;
+    if( credit < 1000 ) {
+        increment( origin ? node.stats.origin_limited : node.stats.forward_limited );
+        return false;
+    }
+    credit -= 1000;
+    return true;
+}
+
+void write_be( uint8_t*& p, uint64_t value, unsigned count ) {
+    while( count ) *p++ = uint8_t(value >> (8 * --count));
+}
 
 // =============================================================================
 // Radio framing / streaming TX
@@ -116,18 +158,30 @@ struct Encoder {
 bool send_frame( uint8_t kind, uint8_t hops, uint64_t source,
                  uint64_t destination, uint32_t id, const uint8_t* bytes, size_t count,
                  uint64_t link = broadcast ) {
+    // Managed frames use distinct type values and authenticate the complete
+    // link and network headers, including the mutable hop budget.
+    if( !node.ready ) return false;
+    uint8_t header[mac_header + nwk_header], tag[NEITH_AUTH_TAG];
+    uint8_t* p = header;
+    write_be( p, node.address, 8 );
+    write_be( p, link, 8 );
+    write_be( p, nwk_header + count + (node.managed ? NEITH_AUTH_TAG : 0), 1 );
+    write_be( p, node.managed ? (kind | 0x80) : kind, 1 );
+    write_be( p, hops, 1 );
+    write_be( p, source, 8 );
+    write_be( p, destination, 8 );
+    write_be( p, id, 4 );
+
+    if( node.managed && !node.auth.tag( node.auth.context, header, sizeof(header), bytes, count, tag ) ) {
+        increment( node.stats.auth_rejected );
+        return false;
+    }
+
     Encoder tx = { 0xffff, radio_tx( delimiter ) };
-    tx.field( node.address, 8 );
-    tx.field( link, 8 );
-    tx.field( nwk_header + count, 1 );
-
-    tx.field( kind, 1 );
-    tx.field( hops, 1 );
-    tx.field( source, 8 );
-    tx.field( destination, 8 );
-    tx.field( id, 4 );
-
+    for( uint8_t byte : header ) tx.field( byte, 1 );
     for( size_t i = 0; i < count && tx.good; ++i ) tx.field( bytes[i], 1 );
+    if( node.managed )
+        for( uint8_t byte : tag ) tx.field( byte, 1 );
 
     tx.raw( uint8_t(tx.crc >> 8) );
     tx.raw( uint8_t(tx.crc) );
@@ -179,7 +233,7 @@ size_t source_index( uint64_t source ) {
 }
 
 bool live( const Stamp& s ) {
-    return s.newest && node.now - s.time < retention;
+    return s.newest && (node.managed || node.now - s.time < retention);
 }
 
 // Modular 32-bit sequence arithmetic: bit zero is the newest sequence.
@@ -196,19 +250,25 @@ bool already_seen( uint64_t source, uint32_t id ) {
     for( size_t offset = 0; offset < NEITH_SOURCES; ++offset ) {
         Stamp& s = node.recent[index];
         if( live(s) && s.address == source ) {
+            Stamp next = s;
             uint32_t forward = id - s.newest;
             if( !forward ) return true;
-            if( forward < 0x80000000u ) {
-                s.seen = forward >= 64 ? uint64_t(1) : (s.seen << forward) | 1;
-                s.newest = id;
+            // Managed sequences never wrap. Legacy mode keeps modular arithmetic.
+            if( node.managed ? id > s.newest : forward < 0x80000000u ) {
+                next.seen = forward >= 64 ? uint64_t(1) : (s.seen << forward) | 1;
+                next.newest = id;
             } else {
                 uint32_t back = s.newest - id;
                 if( back >= 64 ) return true;
                 uint64_t bit = uint64_t(1) << back;
                 if( s.seen & bit ) return true;
-                s.seen |= bit;
+                next.seen |= bit;
             }
-            s.time = node.now;
+            next.time = node.now;
+            // Commit before any application delivery or forwarding. A crash
+            // between these operations may lose a packet, never redeliver it.
+            if( !persist( index + 1, { next.address, next.seen, next.newest } ) ) return true;
+            s = next;
             return false;
         }
         if( !live(s) && choice == NEITH_SOURCES ) choice = index;
@@ -216,7 +276,11 @@ bool already_seen( uint64_t source, uint32_t id ) {
         if( !s.newest ) break;
         if( ++index == NEITH_SOURCES ) index = 0;
     }
-    if( choice == NEITH_SOURCES ) return true;
+    if( choice == NEITH_SOURCES ) {
+        increment( node.stats.source_full );
+        return true;
+    }
+    if( !persist( choice + 1, { source, 1, id } ) ) return true;
     node.recent[choice] = { source, 1, id, node.now };
     return false;
 }
@@ -239,9 +303,11 @@ bool deliver( uint64_t source, uint64_t destination, const uint8_t* bytes, size_
 // RX pipeline: validate size and CRC, filter addresses, handle HELLO,
 // suppress duplicates, deliver locally and/or forward. CRC is not authentication.
 void accept_frame( const uint8_t* b, size_t n ) {
-    if( n < mac_header + nwk_header + crc_size ||
+    size_t overhead = nwk_header + (node.managed ? NEITH_AUTH_TAG : 0);
+    size_t maximum = node.managed ? NEITH_SECURE_MAX_PAYLOAD : NEITH_MAX_PAYLOAD;
+    if( !node.ready || n < mac_header + overhead + crc_size ||
         n != size_t(b[16]) + mac_header + crc_size ||
-        b[16] < nwk_header || b[16] > nwk_header + NEITH_MAX_PAYLOAD ) return;
+        b[16] < overhead || b[16] > overhead + maximum ) return;
 
     uint16_t crc = 0xffff;
     for( size_t i = 0; i < n - 2; ++i ) crc = checksum( crc, b[i] );
@@ -253,7 +319,30 @@ void accept_frame( const uint8_t* b, size_t n ) {
     uint64_t destination = read_be( b + 27, 8 );
     uint32_t id = uint32_t(read_be(b + 35, 4));
     uint8_t kind = b[17], hops = b[18];
-    size_t count = b[16] - nwk_header;
+    size_t count = b[16] - overhead;
+
+    if( node.managed ) {
+        if( kind != (hello | 0x80) && kind != (data | 0x80) ) {
+            increment( node.stats.auth_rejected );
+            return;
+        }
+        // Authenticate before touching any neighbor, replay or application state.
+        uint8_t expected[NEITH_AUTH_TAG];
+        const uint8_t* payload = b + mac_header + nwk_header;
+        if( !node.auth.tag( node.auth.context, b, mac_header + nwk_header,
+                            payload, count, expected ) ) {
+            increment( node.stats.auth_rejected );
+            return;
+        }
+        uint8_t difference = 0;
+        for( size_t i = 0; i < sizeof(expected); ++i )
+            difference |= expected[i] ^ payload[count + i];
+        if( difference ) {
+            increment( node.stats.auth_rejected );
+            return;
+        }
+        kind &= 0x7f;
+    }
 
     if( previous == broadcast || previous == node.address || source == broadcast ||
         (link != broadcast && link != node.address) || !hops || hops > max_hops ) return;
@@ -271,7 +360,7 @@ void accept_frame( const uint8_t* b, size_t n ) {
     if( destination == node.address || destination == broadcast )
         deliver( source, destination, b + mac_header + nwk_header, count );
 
-    if( destination != node.address && hops > 1 ) {
+    if( destination != node.address && hops > 1 && permit(false) ) {
         uint64_t link_hint = next_link( destination, id, previous );
         send_frame( data, uint8_t(hops - 1), source, destination, id,
                     b + mac_header + nwk_header, count, link_hint );
@@ -316,10 +405,17 @@ void decode( uint8_t byte ) {
 // Self-unicast bypasses Radio. Sequence zero is reserved for HELLO.
 // Failed transmission consumes its sequence; there is no automatic retry.
 bool transmit( uint64_t destination, const void* payload, size_t count ) {
-    if( !node.ready || count > NEITH_MAX_PAYLOAD || (count && !payload) ) return false;
+    size_t maximum = node.managed ? NEITH_SECURE_MAX_PAYLOAD : NEITH_MAX_PAYLOAD;
+    if( !node.ready || count > maximum || (count && !payload) ) return false;
     const uint8_t* bytes = static_cast<const uint8_t*>(payload);
     if( destination == node.address ) return deliver( node.address, destination, bytes, count );
-    if( ++node.sequence == 0 ) ++node.sequence;
+    if( !permit(true) ) return false;
+    if( node.managed ) {
+        if( node.sequence == UINT32_MAX ) return false;
+        uint32_t next = node.sequence + 1;
+        if( !persist( 0, { node.address, 0, next } ) ) return false;
+        node.sequence = next;
+    } else if( ++node.sequence == 0 ) ++node.sequence;
     return send_frame( data, max_hops, node.address, destination, node.sequence,
                        bytes, count, next_link(destination, node.sequence, node.address) );
 }
@@ -333,6 +429,8 @@ bool transmit( uint64_t destination, const void* payload, size_t count ) {
 bool neith_init( uint64_t address ) {
     if( address == broadcast ) return false;
     node.address = address;
+    node.managed = node.clock_set = false;
+    node.stats = {};
 
     node.now = node.next_hello = node.sequence = 0;
     node.head = node.count = 0;
@@ -344,6 +442,61 @@ bool neith_init( uint64_t address ) {
     for( auto& s : node.recent ) s.newest = 0;
     node.ready = true;
     return true;
+}
+
+// Managed cold boot reloads both TX and RX state. Never silently fall back.
+bool neith_init_managed( uint64_t address, const NeithStorage& storage,
+                         const NeithAuth& auth, const NeithLimits& limits ) {
+    node.ready = false;
+    if( address == broadcast || !storage.load || !storage.save || !auth.tag ||
+        !limits.origin_burst || !limits.forward_burst ||
+        !limits.origin_per_second || !limits.forward_per_second ) return false;
+
+    if( !neith_init(address) ) return false;
+    node.ready = false;
+    node.managed = true;
+    node.storage = storage;
+    node.auth = auth;
+    node.limits = limits;
+    node.origin_credit = uint32_t(limits.origin_burst) * 1000;
+    node.forward_credit = uint32_t(limits.forward_burst) * 1000;
+
+    NeithRecord record{};
+    if( !storage.load( storage.context, address, 0, record ) ||
+        record.seen || (record.source != address && (record.source || record.newest)) ) {
+        increment( node.stats.storage_faults );
+        return false;
+    }
+    node.sequence = record.newest;
+    for( size_t i = 0; i < NEITH_SOURCES; ++i ) {
+        record = {};
+        if( !storage.load( storage.context, address, i + 1, record ) ||
+            (!record.newest && (record.source || record.seen)) ||
+            (record.newest && (!(record.seen & 1) || record.source == broadcast ||
+                               record.source == address)) ) {
+            increment( node.stats.storage_faults );
+            return false;
+        }
+        node.recent[i] = { record.source, record.seen, record.newest, 0 };
+    }
+    // Validate the open-addressing layout: reject duplicate or unreachable slots.
+    for( size_t i = 0; i < NEITH_SOURCES; ++i ) {
+        if( !node.recent[i].newest ) continue;
+        size_t probe = source_index( node.recent[i].address );
+        while( probe != i && node.recent[probe].newest &&
+               node.recent[probe].address != node.recent[i].address )
+            if( ++probe == NEITH_SOURCES ) probe = 0;
+        if( probe != i ) {
+            increment( node.stats.storage_faults );
+            return false;
+        }
+    }
+    node.ready = true;
+    return true;
+}
+
+NeithStats neith_stats() {
+    return node.stats;
 }
 
 // In-place restart with retained RAM and the same monotonic clock.
@@ -365,6 +518,18 @@ bool neith_restart( uint64_t address, uint32_t now_ms ) {
 // then consume a bounded number of bytes; stop at inbox backpressure.
 void neith_update( uint32_t now_ms ) {
     if( !node.ready ) return;
+    if( node.managed ) {
+        if( node.clock_set ) {
+            uint32_t elapsed = now_ms - node.credit_time;
+            if( elapsed >= 0x80000000u ) return;
+            node.origin_credit = refill( node.origin_credit, node.limits.origin_burst,
+                                         node.limits.origin_per_second, elapsed );
+            node.forward_credit = refill( node.forward_credit, node.limits.forward_burst,
+                                          node.limits.forward_per_second, elapsed );
+        }
+        node.credit_time = now_ms;
+        node.clock_set = true;
+    }
     node.now = now_ms;
     expire();
 
@@ -374,7 +539,7 @@ void neith_update( uint32_t now_ms ) {
         node.announced = true;
     }
     uint8_t byte;
-    for( unsigned i = 0; i < NEITH_RX_BUDGET && node.count < NEITH_INBOX && radio_rx(byte); ++i )
+    for( unsigned i = 0; i < NEITH_RX_BUDGET && node.ready && node.count < NEITH_INBOX && radio_rx(byte); ++i )
         decode( byte );
 }
 
@@ -388,7 +553,7 @@ bool neith_broadcast( const void* payload, size_t count ) {
 
 // Copy only meaningful bytes. Empty inbox leaves the caller packet unchanged.
 bool neith_receive( NeithPacket& packet ) {
-    if( !node.count ) return false;
+    if( !node.ready || !node.count ) return false;
     const NeithPacket& first = node.mailbox[node.head];
     packet.source = first.source;
     packet.destination = first.destination;

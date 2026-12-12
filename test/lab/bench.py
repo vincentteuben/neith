@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic, process-local qualification of the pinned RC3 core."""
+"""Deterministic, process-local qualification of the pinned RC4 core."""
 import argparse
 import collections
 import ctypes as C
@@ -19,8 +19,8 @@ import time
 
 ROOT = Path(__file__).resolve().parents[2]
 PIN = {
-    "neith.cpp": "9e20e75fc63c07a1638fb2c08f359d62973ad1c1",
-    "neith.h": "7d8061d4b2c0248c63cf66c5b87b8526c29f0de4",
+    "neith.cpp": "5bd66ec50fffc6edf72f72e3a9dc8fa2c9fa0ddc",
+    "neith.h": "c21fc7bf4d3bf60f9eb64a74d1fb57d240c6efdb",
     "radio.h": "d9a1116035f40e4df6fc6007081b7438aea0c197",
 }
 
@@ -32,9 +32,9 @@ def freeze(build):
     for name, expected in PIN.items():
         data = (ROOT / "src" / name).read_bytes()
         if git_blob(data) != expected:
-            raise RuntimeError("RC3 freeze violation: " + name)
+            raise RuntimeError("RC4 freeze violation: " + name)
         (build / name).write_bytes(data)
-    artifact = build / "rc3.so"
+    artifact = build / "rc4.so"
     compiler = os.environ.get("CXX", "g++")
     flags = ["-std=c++11", "-O2", "-fPIC", "-Wall", "-Wextra"]
     core_flags = [*flags, "-ffreestanding", "-DNEITH_SOURCES=2048", "-DNEITH_INBOX=16", "-DNEITH_RX_BUDGET=4096", "-DNEITH_NEIGHBORS=128"]
@@ -43,10 +43,10 @@ def freeze(build):
     subprocess.run([compiler, *flags, "-I", str(build), "-c",
                     str(Path(__file__).with_name("adapter.cpp")), "-o", str(build / "adapter.o")], check=True)
     subprocess.run([compiler, "-shared", "-Wl,-Bsymbolic", str(build / "core.o"),
-                    str(build / "adapter.o"), "-o", str(artifact)], check=True)
+                    str(build / "adapter.o"), "-lcrypto", "-o", str(artifact)], check=True)
     return artifact, {"core_blobs": PIN, "binary_sha256": hashlib.sha256(artifact.read_bytes()).hexdigest(),
                       "compiler": subprocess.check_output([compiler, "--version"], text=True).splitlines()[0],
-                      "flags": flags, "core_flags": core_flags, "link_flags": ["-shared","-Wl,-Bsymbolic"], "host": os.uname().sysname + " " + os.uname().machine}
+                      "flags": flags, "core_flags": core_flags, "link_flags": ["-shared","-Wl,-Bsymbolic","-lcrypto"], "host": os.uname().sysname + " " + os.uname().machine}
 
 # C ABI boundary: the host structure must match NeithPacket, including padding.
 class Packet(C.Structure):
@@ -54,11 +54,17 @@ class Packet(C.Structure):
                 ("length", C.c_uint8), ("payload", C.c_uint8 * 224)]
 
 # Each copied shared library owns independent static node state.
+class Stats(C.Structure):
+    _fields_ = [(name,C.c_uint32) for name in
+                ("origin_limited","forward_limited","auth_rejected","storage_faults","source_full")]
+
 class Node:
     def __init__(self, path, address):
         self.lib = C.CDLL(str(path), mode=C.RTLD_LOCAL)
         signatures = {
             "init": ([C.c_uint64], C.c_int),
+            "fault": ([C.c_int,C.c_int,C.c_int], None),
+            "stats": ([C.POINTER(Stats)], None),
             "update": ([C.c_uint32], None),
             "restart": ([C.c_uint64, C.c_uint32], C.c_int),
             "send": ([C.c_uint64, C.c_void_p, C.c_size_t], C.c_int),
@@ -125,7 +131,7 @@ def run(a, artifact, build):
         raise ValueError("invalid nodes/ticks/tick-ms")
     if not 0 <= a.loss <= 1 or a.delay_ms < 0 or a.rate < 0 or a.queue < 512:
         raise ValueError("invalid link or load parameters")
-    if not 8 <= a.payload <= 224 or a.max_messages < 1 or a.drain_ticks < 0:
+    if not 8 <= a.payload <= 217 or a.max_messages < 1 or a.drain_ticks < 0:
         raise ValueError("invalid payload/message/drain limit")
     if a.ticks * a.tick_ms + a.drain_ticks * a.tick_ms >= 2**32:
         raise ValueError("virtual clock wrap not covered by this lab")
@@ -222,7 +228,8 @@ def run(a, artifact, build):
                 if not nodes[i].restart(i+1, t*a.tick_ms):
                     raise RuntimeError("retained restart rejected")
             else:
-                nodes[i].init(i+1)
+                if not nodes[i].init(i+1):
+                    raise RuntimeError("managed cold restart rejected")
             stats["restarts"] += 1
         # Rotate scheduling order, but all frames have at least one tick of delay.
         for offset in range(n):
@@ -260,6 +267,13 @@ def run(a, artifact, build):
                 "tx_frames","tx_bytes","queue_dropped_frames","link_loss_frames","record_limit_reached",
                 "peak_queue_bytes","delivered_payload_bytes"):
         stats[key] += 0
+    # Counter snapshots cover the interval since the last cold boot per node.
+    # Workload counters above cover the complete run.
+    for node in nodes:
+        counters = Stats()
+        node.stats(C.byref(counters))
+        for name,_ in Stats._fields_:
+            stats["node_" + name] += getattr(counters,name)
     stats["not_delivered"] = stats["offered"]-stats["delivered"]
     stats["pending_frames_at_end"] = len(pending)
     stats["rx_bytes_at_end"] = sum(node.pending() for node in nodes)

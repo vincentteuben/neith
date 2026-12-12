@@ -2,29 +2,22 @@
 
 **Small by design. Not by optimization.**
 
-First public source preview: **1.0.0-preview.1** — 12 December 2026.
+Current development candidate: **1.0.0-rc.4**. Release qualification: **HOLD** pending CI and physical acceptance.
 
-NEITH is a small freestanding C++11 mesh network layer over the Radio byte contract. It provides bounded, best-effort unicast and broadcast across participating nodes without a central router. The default profile is designed for constrained devices; larger laboratory profiles are separate builds.
+NEITH is a small freestanding C++11 mesh layer over the Radio byte contract. RC4 adds an explicit managed profile with persistent transmit/replay records, bounded origin/forward budgets and mandatory group authentication. The original interface remains an experimental legacy profile, not a secure fallback.
 
-**Status: experimental, isolated NULL / LocalLink evaluation only.** This is a public source milestone, not production qualification or approval for public RF/Cybernet forwarding.
+Only isolated, authorized NULL / LocalLink evaluation is permitted. No public RF/Cybernet forwarding, remote command execution or OTA.
 
-## Start here
-
-- [Release notes and operating limits](RELEASE.md)
+- [RC4 candidate and acceptance plan](RC4.md)
+- [RC3 source preview and historical measurements](RELEASE.md)
 - [Public application contract](src/neith.h)
 - [Radio byte contract](src/radio.h)
-- [Wire protocol](NEITH.md)
+- [Legacy wire protocol](NEITH.md)
 - [Identity — The Embrace](design/identity/README.md)
-- [Source readability review](REVIEW.md) — requalification pending
+- [Previous readability review](REVIEW.md)
 - [RC3 qualification evidence](qualification/rc3/REPORT.md)
 
-    sh test/rc3.sh
-    python3 test/lab/suite.py --profile smoke --output results-preview-smoke
+    sh test/rc4.sh
+    python3 test/lab/suite.py --profile smoke --output results-rc4-smoke
 
-The protocol test is expected to pass on the measured host. The full qualification and smoke matrix retain the cold-restart integrity gate and are known to fail it. A successful send means local acceptance, not remote delivery.
-
-## Measured RC3 baseline
-
-Small x86-64 freestanding object: 3736 bytes text, 840 bytes BSS, no heap; excludes stack, caller buffers and target Radio. 40/40 independent protocol scenarios passed. Full laboratory matrix: 28/29 cases met their integrity/baseline gates; cold churn failed with one duplicate. No approved delivery/capacity SLA, production security approval, real RF acceptance or real 24h endurance.
-
-See [release notes](RELEASE.md) for precise evidence and limitations.
+The host laboratory uses OpenSSL and a public fixture key; neither is linked into the freestanding core. Historical RC3 results are not RC4 results. No production license or release tag is implied.
