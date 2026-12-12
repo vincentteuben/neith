@@ -1,0 +1,91 @@
+{
+  "config": {
+    "delay_ms": 0,
+    "drain_ticks": 10,
+    "loss": 0,
+    "max_messages": 500000,
+    "nodes": 2,
+    "pace": true,
+    "payload": 16,
+    "queue": 4096,
+    "rate": 1,
+    "scenario": "normal",
+    "seed": 1979,
+    "tick_ms": 100,
+    "ticks": 100,
+    "topology": "line"
+  },
+  "counts": {
+    "accepted": 22,
+    "delivered": 22,
+    "delivered_payload_bytes": 352,
+    "duplicate": 0,
+    "invalid": 0,
+    "link_loss_frames": 0,
+    "not_delivered": 0,
+    "offered": 22,
+    "partition_violations": 0,
+    "peak_queue_bytes": 102,
+    "pending_frames_at_end": 0,
+    "queue_dropped_frames": 0,
+    "record_limit_reached": 0,
+    "rx_bytes_at_end": 0,
+    "tx_bytes": 1384,
+    "tx_frames": 24
+  },
+  "delivered_msg_per_virtual_offer_s": 2.2,
+  "delivered_msg_per_wall_s": 1.9999825177891792,
+  "delivered_payload_bytes_per_virtual_offer_s": 35.2,
+  "delivery_ratio": 1,
+  "host_peak_rss_kib": 25048,
+  "integrity_ok": true,
+  "latency_histogram_ms": {
+    "100": 22
+  },
+  "latency_ms": {
+    "max": 100,
+    "p50": 100,
+    "p95": 100,
+    "p99": 100
+  },
+  "manifest": {
+    "binary_sha256": "350035eccdb0cfe4f474340b25f9ee6c6ad5a78b0089b8bb4ed2d44aa0fd10ec",
+    "compiler": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+    "core_blobs": {
+      "neith.cpp": "d6277e5e6f2d959036b5fa447ef523ab1eb6b3cf",
+      "neith.h": "42cd6f03b6dd57b358a7bb40a2a1620d42a03008",
+      "radio.h": "d9a1116035f40e4df6fc6007081b7438aea0c197"
+    },
+    "core_flags": [
+      "-std=c++11",
+      "-O2",
+      "-fPIC",
+      "-Wall",
+      "-Wextra",
+      "-ffreestanding"
+    ],
+    "flags": [
+      "-std=c++11",
+      "-O2",
+      "-fPIC",
+      "-Wall",
+      "-Wextra"
+    ],
+    "host": "Linux x86_64",
+    "link_flags": [
+      "-shared",
+      "-Wl,-Bsymbolic"
+    ]
+  },
+  "offered_msg_per_virtual_s": 2.2,
+  "phases": {
+    "normal": {
+      "delivered": 22,
+      "offered": 22
+    }
+  },
+  "simulation_cpu_seconds": 0.01130577,
+  "simulation_wall_seconds": 11.000096152999998,
+  "virtual_offer_seconds": 10,
+  "virtual_total_seconds": 11
+}

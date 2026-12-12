@@ -1,0 +1,6 @@
+PASS 37 protocol scenarios
+   text	   data	    bss	    dec	    hex	filename
+   3505	      0	  69904	  73409	  11ec1	/tmp/tmp.9FsyGTkFjf/core.o
+                 U _Z8radio_rxRh
+                 U _Z8radio_txh
+Ran 4 tests in 0.007s
