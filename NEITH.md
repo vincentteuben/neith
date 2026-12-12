@@ -1,4 +1,4 @@
-# NEITH v0.1 — local wire and behavior
+# NEITH RC1 — v0.1 local wire and behavior
 
 ## Contract
 
@@ -25,9 +25,9 @@ Radio body, big endian:
         18      4  sequence (big endian)
         22    0..224 application bytes
 
-Maximum NWK payload 246 bytes, fits Radio's 255-byte data payload. HELLO has TTL 1, original source equals MAC source, final destination broadcast, sequence 0, no application bytes. Each node sends HELLO at its first update and approximately every 30 seconds with address-dependent phase offset. HELLO is never forwarded. Valid HELLO or DATA refreshes the direct MAC sender in a bounded neighbor table. Entries expire after 60 seconds; hearing a sender does not establish a symmetric link. Neighbor data is currently bookkeeping only.
+Maximum NWK payload 246 bytes, fits Radio's 255-byte data payload. HELLO has TTL 1, original source equals MAC source, final destination broadcast, sequence 0, no application bytes. Each node sends HELLO at its first update and approximately every 30 seconds with address-dependent phase offset. HELLO is never forwarded. Valid HELLO or DATA (excluding returning own-source traffic) refreshes the direct MAC sender in a bounded neighbor table. The first HELLO is immediate, the next after 30 seconds plus address modulo 1000 ms, then at 30-second intervals. Frequent update calls with gaps below half the modular clock range are required. Entries expire after 60 seconds; hearing a sender does not establish a symmetric link. Neighbor data is currently bookkeeping only.
 
-DATA has a nonzero sequence, initial TTL 16. The original source and destination remain unchanged during forwarding. Each hop writes its own MAC source and broadcasts at the MAC layer. A node suppresses a recently seen (source, sequence) pair and discards its own returning traffic. Local destination consumes without forwarding; broadcast delivers locally and forwards; other destinations are forwarded with TTL decremented if TTL > 1. This is controlled flood routing, not shortest-path or cached next-hop routing. No global topology or route table. With finite duplicate retention, eviction/expiry can allow repeated delivery; TTL bounds the lifetime in hops, not total traffic. Sequence reuse after reboot may temporarily suppress valid packets. CRC detects accidental errors, not malicious traffic. No privacy or authentication.
+DATA has a nonzero sequence, initial TTL 16. The original source and destination remain unchanged during forwarding. Each hop writes its own MAC source and broadcasts at the MAC layer. A node suppresses a recently seen (source, sequence) pair and discards its own returning traffic. Local destination consumes without forwarding; broadcast delivers locally and forwards; other destinations are forwarded with TTL decremented if TTL > 1. This is controlled flood routing, not shortest-path or cached next-hop routing. No global topology or route table. Cache replacement prefers empty entries, then the oldest entry, with a rotating cursor to break same-tick ties. With finite duplicate retention, eviction/expiry can allow repeated delivery; TTL bounds the lifetime in hops, not total traffic. Sequence reuse after reboot may temporarily suppress valid packets. CRC detects accidental errors, not malicious traffic. No privacy or authentication.
 
 This is a deliberately bounded NULL baseline. RREQ/RREP, next-hop caches, route repair, load testing and a transport-specific traffic policy are future work before any live deployment. A public adapter must not silently enable autonomous discovery or forwarding.
 
@@ -35,8 +35,12 @@ This is a deliberately bounded NULL baseline. RREQ/RREP, next-hop caches, route 
 
 Default build: 4 neighbors, 8 duplicate entries, one 274-byte decoder body, one NeithPacket inbox, scalar state. TX streams directly from caller or RX buffer. No dynamic allocation. NEITH_NEIGHBORS and NEITH_DUPLICATES are compile-time positive capacities; protocol unchanged. Memory does not depend on global node count. Higher traffic may cause cache eviction and mailbox drops.
 
-Actual local GCC x86-64 -Os object: 800 bytes .bss, 0 bytes .data, 2663 bytes text. This includes the compact Radio framing and excludes target buffers, application-owned receive objects and stack. Compiler stack report showed 128 bytes for neith_update and 96 for transmit; nested calls add stack, so these numbers alone do not prove a sub-1-KiB peak. AVR build, real target peak stack and combined SRAM measurement remain open. No size-at-all-costs tricks.
+Actual RC1 local GCC x86-64 -Os object: 768 bytes .bss, 0 bytes .data, 2765 bytes text. This includes compact Radio framing and excludes target buffers, application-owned receive objects and stack. AVR build, real target peak stack and combined SRAM measurement remain open. No size-at-all-costs tricks.
 
 ## Acceptance
 
 test/run.sh compiles the freestanding object and reports undefined symbols. It links four independently compiled node states to an isolated in-process NULL bus with configurable topology. Local assertions exercise 3-hop unicast, 224-byte payload including escaped bytes, destination filtering, cyclic broadcast, duplicate suppression within cache capacity, partition and recovery, corrupt CRC/resync, zero payload, self-unicast mailbox backpressure, failed TX and clock wrap. This is a single-threaded simulation, not physical collision testing, independent Radio interoperability, exhaustive fuzzing, or proof of large-network scalability. No external traffic.
+
+## RC1 acceptance and identity boundary
+
+See [RC1.md](RC1.md) for current evidence and [identity/IDENTITY.md](identity/IDENTITY.md) for the optional application-layer proposal. Identity is not implemented inside the core, does not alter wire version, and does not resolve reboot sequence reuse. No authentication or public forwarding approval is implied.

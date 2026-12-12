@@ -1,9 +1,11 @@
 // =============================================================================
-// NEITH - Bounded flood routing / Radio v0.2 data frames
+// NEITH RC1 - Universal Mesh Networking
+// Small by design. Not by optimization.
+// APP <--> NEITH (NWK) <--> RADIO (MAC)
+// NULL acceptance only.
 // =============================================================================
 #include "neith.h"
 #include "radio.h"
-
 #ifndef NEITH_NEIGHBORS
 #define NEITH_NEIGHBORS 4
 #endif
@@ -13,196 +15,252 @@
 static_assert( NEITH_NEIGHBORS > 0 && NEITH_DUPLICATES > 0, "Empty cache" );
 
 namespace {
-constexpr uint64_t all = UINT64_MAX;
-constexpr uint8_t flag = 0x7e, escape = 0x7d;
-constexpr uint8_t hello = 0x10, data = 0x11, hops = 16;
-constexpr size_t mac_header = 17, nwk_header = 22;
-constexpr uint32_t lifetime = 60000, hello_period = 30000;
+constexpr uint64_t broadcast = UINT64_MAX;
+constexpr uint8_t delimiter = 0x7e, escape = 0x7d;
+constexpr uint8_t hello = 0x10, data = 0x11, max_hops = 16;
+constexpr uint32_t retention = 60000;
+constexpr size_t mac_header = 17, nwk_header = 22, crc_size = 2;
+constexpr size_t max_body = mac_header + 255 + crc_size;
+static_assert( nwk_header + NEITH_MAX_PAYLOAD <= 255, "Payload exceeds Radio frame" );
 
-struct Entry {
-    uint64_t address;
-    uint32_t sequence;
-    uint32_t seen;
+struct Peer { uint64_t address; uint32_t time; bool valid; };
+struct Stamp { uint64_t address; uint32_t id, time; };
+struct Decoder {
+    uint8_t bytes[max_body];
+    size_t length;
+    bool open, escaped, rejected;
 };
-struct Neighbor {
+struct Node {
     uint64_t address;
-    uint32_t seen;
-    bool active;
+    uint32_t now, next_hello, sequence;
+    bool ready, announced, occupied;
+    size_t cursor;
+    Peer peers[NEITH_NEIGHBORS];
+    Stamp recent[NEITH_DUPLICATES];
+    NeithPacket mailbox;
+    Decoder rx;
 };
+Node node;
 
-static Entry duplicates[NEITH_DUPLICATES];
-static Neighbor neighbors[NEITH_NEIGHBORS];
-static NeithPacket inbox;
-static uint8_t body[mac_header + 255 + 2];
-static uint64_t own;
-static uint32_t clock_ms, sequence, last_hello;
-static size_t used;
-static bool ready, full, active, escaped, invalid, announced;
-
-uint16_t crc_update( uint16_t crc, uint8_t b ) {
-    crc ^= uint16_t( uint16_t( b ) << 8 );
-    for( uint8_t i = 0; i < 8; ++i )
-        crc = uint16_t( (uint16_t( crc << 1 )) ^ ((crc & 0x8000u) ? 0x1021u : 0u) );
+// =============================================================================
+// Radio framing / streaming TX
+// =============================================================================
+uint16_t checksum( uint16_t crc, uint8_t byte ) {
+    crc ^= uint16_t(byte) << 8;
+    for( unsigned i = 0; i < 8; ++i ) {
+        bool high = (crc & 0x8000) != 0;
+        crc = uint16_t(crc << 1);
+        if( high ) crc ^= 0x1021;
+    }
     return crc;
 }
 
-uint64_t read_be( const uint8_t* p, uint8_t n ) {
-    uint64_t v = 0;
-    for( uint8_t i = 0; i < n; ++i ) v = (v << 8) | p[i];
-    return v;
+uint64_t read_be( const uint8_t* p, unsigned count ) {
+    uint64_t result = 0;
+    while( count-- ) result = (result << 8) | *p++;
+    return result;
 }
 
-bool put( uint8_t b ) {
-    if( b == flag || b == escape ) return radio_tx( escape ) && radio_tx( b ^ 0x20 );
-    return radio_tx( b );
-}
-
-struct Writer {
-    uint16_t crc = 0xffff;
-    bool byte( uint8_t b ) {
-        crc = crc_update( crc, b );
-        return put( b );
+struct Encoder {
+    uint16_t crc;
+    bool good;
+    void raw( uint8_t byte ) {
+        if( !good ) return;
+        if( byte == delimiter || byte == escape ) {
+            good = radio_tx( escape );
+            byte ^= 0x20;
+        }
+        if( good ) good = radio_tx( byte );
     }
-    bool number( uint64_t v, uint8_t n ) {
-        while( n ) if( !byte( uint8_t( v >> (8 * --n) ) ) ) return false;
-        return true;
+    void field( uint64_t value, unsigned count ) {
+        while( count && good ) {
+            uint8_t byte = uint8_t(value >> (8 * --count));
+            crc = checksum( crc, byte );
+            raw( byte );
+        }
     }
 };
 
-bool transmit( uint8_t kind, uint8_t ttl, uint64_t source, uint64_t destination,
-               uint32_t id, const uint8_t* payload, size_t length ) {
-    Writer w;
-    if( !radio_tx( flag ) || !w.number( own, 8 ) || !w.number( all, 8 ) ||
-        !w.byte( uint8_t( nwk_header + length ) ) || !w.byte( kind ) ||
-        !w.byte( ttl ) || !w.number( source, 8 ) || !w.number( destination, 8 ) ||
-        !w.number( id, 4 ) ) return false;
-    for( size_t i = 0; i < length; ++i ) if( !w.byte( payload[i] ) ) return false;
-    return put( uint8_t( w.crc >> 8 ) ) && put( uint8_t( w.crc ) ) && radio_tx( flag );
+bool send_frame( uint8_t kind, uint8_t hops, uint64_t source,
+                 uint64_t destination, uint32_t id, const uint8_t* bytes, size_t count ) {
+    Encoder tx = { 0xffff, radio_tx( delimiter ) };
+    tx.field( node.address, 8 );
+    tx.field( broadcast, 8 );
+    tx.field( nwk_header + count, 1 );
+    tx.field( kind, 1 );
+    tx.field( hops, 1 );
+    tx.field( source, 8 );
+    tx.field( destination, 8 );
+    tx.field( id, 4 );
+    for( size_t i = 0; i < count && tx.good; ++i ) tx.field( bytes[i], 1 );
+    tx.raw( uint8_t(tx.crc >> 8) );
+    tx.raw( uint8_t(tx.crc) );
+    return tx.good && radio_tx( delimiter );
 }
 
-void observe( uint64_t address ) {
-    size_t slot = 0;
+// =============================================================================
+// Bounded neighbor and duplicate state
+// =============================================================================
+void expire() {
+    for( auto& p : node.peers )
+        if( p.valid && node.now - p.time >= retention ) p.valid = false;
+    for( auto& s : node.recent )
+        if( s.id && node.now - s.time >= retention ) s.id = 0;
+}
+
+void hear( uint64_t address ) {
+    size_t choice = 0;
     for( size_t i = 0; i < NEITH_NEIGHBORS; ++i ) {
-        if( neighbors[i].active && neighbors[i].address == address ) { slot = i; break; }
-        if( !neighbors[i].active || (neighbors[slot].active &&
-            clock_ms - neighbors[i].seen > clock_ms - neighbors[slot].seen) ) slot = i;
+        Peer& p = node.peers[i];
+        if( p.valid && p.address == address ) {
+            p.time = node.now;
+            return;
+        }
+        const Peer& old = node.peers[choice];
+        if( old.valid && (!p.valid || node.now - p.time > node.now - old.time) )
+            choice = i;
     }
-    neighbors[slot] = { address, clock_ms, true };
+    node.peers[choice] = { address, node.now, true };
 }
 
-bool seen( uint64_t source, uint32_t id ) {
-    size_t slot = 0;
-    for( size_t i = 0; i < NEITH_DUPLICATES; ++i ) {
-        const Entry& e = duplicates[i];
-        if( e.sequence && e.address == source && e.sequence == id ) return true;
-        if( !e.sequence || (duplicates[slot].sequence &&
-            clock_ms - e.seen > clock_ms - duplicates[slot].seen) ) slot = i;
+bool already_seen( uint64_t source, uint32_t id ) {
+    size_t choice = node.cursor;
+    for( size_t offset = 0; offset < NEITH_DUPLICATES; ++offset ) {
+        size_t i = (node.cursor + offset) % NEITH_DUPLICATES;
+        const Stamp& s = node.recent[i];
+        if( s.id && s.address == source && s.id == id ) return true;
+        const Stamp& old = node.recent[choice];
+        if( old.id && (!s.id || node.now - s.time > node.now - old.time) )
+            choice = i;
     }
-    duplicates[slot] = { source, id, clock_ms };
+    node.recent[choice] = { source, id, node.now };
+    node.cursor = (choice + 1) % NEITH_DUPLICATES;
     return false;
 }
 
-bool deliver( uint64_t source, uint64_t destination, const uint8_t* p, size_t n ) {
-    if( full ) return false;
-    inbox.source = source;
-    inbox.destination = destination;
-    inbox.length = uint8_t( n );
-    for( size_t i = 0; i < n; ++i ) inbox.payload[i] = p[i];
-    full = true;
+// =============================================================================
+// Local delivery / RX decoder
+// =============================================================================
+bool deliver( uint64_t source, uint64_t destination, const uint8_t* bytes, size_t count ) {
+    if( node.occupied ) return false;
+    node.mailbox.source = source;
+    node.mailbox.destination = destination;
+    node.mailbox.length = uint8_t(count);
+    for( size_t i = 0; i < count; ++i ) node.mailbox.payload[i] = bytes[i];
+    node.occupied = true;
     return true;
 }
 
-void frame() {
-    if( used < mac_header + nwk_header + 2 || used != mac_header + size_t( body[16] ) + 2 ) return;
+void accept_frame( const uint8_t* b, size_t n ) {
+    if( n < mac_header + nwk_header + crc_size ||
+        n != size_t(b[16]) + mac_header + crc_size ||
+        b[16] < nwk_header || b[16] > nwk_header + NEITH_MAX_PAYLOAD ) return;
     uint16_t crc = 0xffff;
-    for( size_t i = 0; i < used - 2; ++i ) crc = crc_update( crc, body[i] );
-    if( crc != read_be( body + used - 2, 2 ) ) return;
-    const uint64_t peer = read_be( body, 8 ), target = read_be( body + 8, 8 );
-    if( peer == all || peer == own || (target != all && target != own) ) return;
-    const uint8_t* p = body + mac_header;
-    const uint8_t kind = p[0], ttl = p[1];
-    const uint64_t source = read_be( p + 2, 8 ), destination = read_be( p + 10, 8 );
-    const uint32_t id = uint32_t( read_be( p + 18, 4 ) );
-    const size_t n = body[16] - nwk_header;
-    if( source == all || !ttl || ttl > hops || n > NEITH_MAX_PAYLOAD ) return;
+    for( size_t i = 0; i < n - 2; ++i ) crc = checksum( crc, b[i] );
+    if( crc != read_be(b + n - 2, 2) ) return;
+    uint64_t previous = read_be( b, 8 );
+    uint64_t link = read_be( b + 8, 8 );
+    uint64_t source = read_be( b + 19, 8 );
+    uint64_t destination = read_be( b + 27, 8 );
+    uint32_t id = uint32_t(read_be(b + 35, 4));
+    uint8_t kind = b[17], hops = b[18];
+    size_t count = b[16] - nwk_header;
+    if( previous == broadcast || previous == node.address || source == broadcast ||
+        (link != broadcast && link != node.address) || !hops || hops > max_hops ) return;
     if( kind == hello ) {
-        if( ttl == 1 && source == peer && destination == all && !id && !n ) observe( peer );
+        if( hops == 1 && source == previous && destination == broadcast && !id && !count )
+            hear( previous );
         return;
     }
-    if( kind != data || !id ) return;
-    observe( peer );
-    if( source == own || seen( source, id ) ) return;
-    if( destination == own || destination == all ) deliver( source, destination, p + nwk_header, n );
-    if( destination != own && ttl > 1 ) transmit( data, ttl - 1, source, destination, id, p + nwk_header, n );
+    if( kind != data || !id || source == node.address ) return;
+    hear( previous );
+    if( already_seen(source, id) ) return;
+    if( destination == node.address || destination == broadcast )
+        deliver( source, destination, b + mac_header + nwk_header, count );
+    if( destination != node.address && hops > 1 )
+        send_frame( data, uint8_t(hops - 1), source, destination, id, b + mac_header + nwk_header, count );
 }
 
-void feed( uint8_t b ) {
-    if( b == flag ) {
-        if( active && !invalid && !escaped ) frame();
-        active = true;
-        invalid = escaped = false;
-        used = 0;
+void decode( uint8_t byte ) {
+    Decoder& d = node.rx;
+    if( byte == delimiter ) {
+        if( d.open && !d.escaped && !d.rejected && d.length )
+            accept_frame( d.bytes, d.length );
+        d.length = 0;
+        d.open = true;
+        d.escaped = d.rejected = false;
         return;
     }
-    if( !active || invalid ) return;
-    if( escaped ) {
-        escaped = false;
-        if( b != (flag ^ 0x20) && b != (escape ^ 0x20) ) { invalid = true; return; }
-        b ^= 0x20;
-    } else if( b == escape ) { escaped = true; return; }
-    if( used == sizeof( body ) ) { invalid = true; return; }
-    body[used++] = b;
+    if( !d.open || d.rejected ) return;
+    if( d.escaped ) {
+        d.escaped = false;
+        if( byte != (delimiter ^ 0x20) && byte != (escape ^ 0x20) ) {
+            d.rejected = true;
+            return;
+        }
+        byte ^= 0x20;
+    } else if( byte == escape ) {
+        d.escaped = true;
+        return;
+    }
+    if( d.length == sizeof(d.bytes) ) {
+        d.rejected = true;
+        return;
+    }
+    d.bytes[d.length++] = byte;
 }
 
-bool send( uint64_t destination, const void* p, size_t n ) {
-    if( !ready || n > NEITH_MAX_PAYLOAD || (n && !p) ) return false;
-    const uint8_t* bytes = static_cast<const uint8_t*>( p );
-    if( destination == own ) return deliver( own, own, bytes, n );
-    if( ++sequence == 0 ) ++sequence;
-    return transmit( data, hops, own, destination, sequence, bytes, n );
+bool transmit( uint64_t destination, const void* payload, size_t count ) {
+    if( !node.ready || count > NEITH_MAX_PAYLOAD || (count && !payload) ) return false;
+    const uint8_t* bytes = static_cast<const uint8_t*>(payload);
+    if( destination == node.address ) return deliver( node.address, destination, bytes, count );
+    if( ++node.sequence == 0 ) ++node.sequence;
+    return send_frame( data, max_hops, node.address, destination, node.sequence, bytes, count );
 }
-}
+} // namespace
 
 // =============================================================================
 // Public interface
 // =============================================================================
 bool neith_init( uint64_t address ) {
-    if( address == all ) return false;
-    own = address;
-    sequence = clock_ms = last_hello = 0;
-    used = 0;
-    full = active = escaped = invalid = announced = false;
-    for( auto& e : duplicates ) e.sequence = 0;
-    for( auto& n : neighbors ) n.active = false;
-    ready = true;
+    if( address == broadcast ) return false;
+    node.address = address;
+    node.now = node.next_hello = node.sequence = 0;
+    node.cursor = 0;
+    node.announced = node.occupied = false;
+    node.rx.length = 0;
+    node.rx.open = node.rx.escaped = node.rx.rejected = false;
+    for( auto& p : node.peers ) p.valid = false;
+    for( auto& s : node.recent ) s.id = 0;
+    node.ready = true;
     return true;
 }
 
 void neith_update( uint32_t now_ms ) {
-    if( !ready ) return;
-    clock_ms = now_ms;
-    for( auto& e : duplicates ) if( e.sequence && clock_ms - e.seen >= lifetime ) e.sequence = 0;
-    for( auto& n : neighbors ) if( n.active && clock_ms - n.seen >= lifetime ) n.active = false;
-    if( !announced || clock_ms - last_hello >= hello_period + uint32_t( own % 1000 ) ) {
-        announced = true;
-        last_hello = clock_ms;
-        transmit( hello, 1, own, all, 0, nullptr, 0 );
+    if( !node.ready ) return;
+    node.now = now_ms;
+    expire();
+    if( !node.announced || uint32_t(now_ms - node.next_hello) < 0x80000000u ) {
+        send_frame( hello, 1, node.address, broadcast, 0, nullptr, 0 );
+        node.next_hello = now_ms + 30000 + (node.announced ? 0 : uint32_t(node.address % 1000));
+        node.announced = true;
     }
-    uint8_t b;
-    for( size_t i = 0; i < 1024 && radio_rx( b ); ++i ) feed( b );
+    uint8_t byte;
+    for( unsigned i = 0; i < 1024 && radio_rx(byte); ++i ) decode( byte );
 }
 
-bool neith_unicast( uint64_t destination, const void* data, size_t length ) {
-    return destination != all && send( destination, data, length );
+bool neith_unicast( uint64_t destination, const void* payload, size_t count ) {
+    return destination != broadcast && transmit( destination, payload, count );
 }
-
-bool neith_broadcast( const void* data, size_t length ) {
-    return send( all, data, length );
+bool neith_broadcast( const void* payload, size_t count ) {
+    return transmit( broadcast, payload, count );
 }
-
 bool neith_receive( NeithPacket& packet ) {
-    if( !ready || !full ) return false;
-    packet = inbox;
-    full = false;
+    if( !node.occupied ) return false;
+    packet.source = node.mailbox.source;
+    packet.destination = node.mailbox.destination;
+    packet.length = node.mailbox.length;
+    for( size_t i = 0; i < packet.length; ++i ) packet.payload[i] = node.mailbox.payload[i];
+    node.occupied = false;
     return true;
 }
