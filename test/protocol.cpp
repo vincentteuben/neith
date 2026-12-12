@@ -63,5 +63,13 @@ int main() {
     TEST("cache same-tick fairness"); fresh(); for(unsigned i=1;i<=10;++i) { feed(frame(2,2,1,i)); assert(neith_receive(p)); } for(unsigned i=3;i<=10;++i) { feed(frame(2,2,1,i)); empty(); }
     TEST("expiry and wrap"); fresh(); neith_update(UINT32_MAX-100); feed(f,UINT32_MAX-99); assert(neith_receive(p)); feed(f,10); empty(); feed(f,60000); assert(neith_receive(p));
     TEST("reboot resets local state"); fresh(); feed(f); assert(neith_init(1)); empty(); out.clear(); feed(f); assert(neith_receive(p));
+    TEST("peer table replacement"); fresh(); for(unsigned i=2;i<=9;++i) { feed(frame(i,i,UINT64_MAX,0,1,{},0x10),i); empty(); } feed(frame(9,9,UINT64_MAX,0,1,{},0x10),10); neith_update(60010);
+    TEST("older cache entry wins over newer entry"); fresh(); for(unsigned i=1;i<=8;++i) { feed(frame(2,2,1,i),i); assert(neith_receive(p)); } neith_update(60002); feed(frame(2,2,1,9),60002); assert(neith_receive(p)); feed(frame(2,2,1,10),60002); assert(neith_receive(p)); feed(frame(2,2,1,3),60002); empty();
+    TEST("MAC address filtering"); for(auto bad:{frame(UINT64_MAX,2,1,1),frame(1,2,1,1),frame(2,2,1,1,16,{},0x11,3)}) { fresh(); feed(bad); empty(); assert(out.empty()); } fresh(); feed(frame(2,2,1,1,16,{42},0x11,1)); assert(neith_receive(p));
+    TEST("invalid HELLO fields"); for(auto bad:{frame(2,2,UINT64_MAX,0,2,{},0x10),frame(2,3,UINT64_MAX,0,1,{},0x10),frame(2,2,1,0,1,{},0x10),frame(2,2,UINT64_MAX,1,1,{},0x10),frame(2,2,UINT64_MAX,0,1,{1},0x10)}) { fresh(); feed(bad); empty(); assert(out.empty()); }
+    TEST("length and delimiter recovery"); fresh(); feed({0x55,0x7e,0x01,0x7e,0x7d,0x7e}); empty(); Bytes short_body(39,0); short_body[16]=21; feed(wrap(short_body)); empty(); Bytes long_body(264,0); long_body[16]=247; feed(wrap(long_body)); empty(); Bytes mismatch(39,0); mismatch[16]=23; feed(wrap(mismatch)); empty(); feed(f); assert(neith_receive(p));
+    TEST("broadcast at final hop"); fresh(); feed(frame(2,2,UINT64_MAX,1,1,{9})); assert(neith_receive(p)&&p.payload[0]==9); assert(out.empty());
+    TEST("frame split across update calls"); fresh(); for(auto x:f) feed({x}); assert(neith_receive(p)&&p.payload[0]==42);
+    TEST("HELLO deadline across wrap"); fresh(); in.clear(); out.clear(); assert(neith_init(1)); neith_update(UINT32_MAX-100); assert(out==frame(1,1,UINT64_MAX,0,1,{},0x10)); out.clear(); neith_update(100); assert(out.empty()); neith_update(30000); assert(out==frame(1,1,UINT64_MAX,0,1,{},0x10));
     std::printf("PASS %u protocol scenarios\n",cases);
 }
