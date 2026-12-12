@@ -15,6 +15,7 @@ NEITH is a small freestanding C++11 mesh network layer over the Radio byte contr
 - [Radio byte contract](src/radio.h)
 - [Wire protocol](NEITH.md)
 - [Identity — The Embrace](design/identity/README.md)
+- [Source readability review](REVIEW.md) — requalification pending
 - [RC3 qualification evidence](qualification/rc3/REPORT.md)
 
     sh test/rc3.sh

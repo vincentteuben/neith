@@ -8,6 +8,7 @@ import resource
 resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 root = pathlib.Path(__file__).resolve().parents[1]
 src = (root / "src/neith.cpp").read_text()
+# Historical TDD/RC1 source patterns; use the matching frozen revision.
 mutations = {
     "CRC wrong polynomial": ("crc ^= 0x1021", "crc ^= 0x1020"),
     "forward without hop decrement": ("uint8_t(hops - 1)", "uint8_t(hops)"),

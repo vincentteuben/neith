@@ -19,6 +19,7 @@ def fingerprint(key):
     return hashlib.sha256(key.public_bytes(Encoding.Raw, PublicFormat.Raw)).digest()
 
 
+# Bind the proof to a protocol domain and explicit context.
 def transcript(context, challenge):
     if len(context) != 32:
         raise ValueError('context must be 32 bytes')
@@ -34,6 +35,7 @@ def prove(key: Ed25519PrivateKey, context, own, source, challenge):
     return b'\x02' + challenge[1:] + key.sign(transcript(context, challenge))
 
 
+# Local reference model only; not integrated into the NEITH core.
 class Verifier:
     def __init__(self, own, context, enrolled):
         if not locator(own) or len(context) != 32 or len(enrolled) > 16:
@@ -46,6 +48,7 @@ class Verifier:
         self.pending = {}
         self.last = 0
 
+    # The caller supplies monotonic time; reject backward movement.
     def expire(self, now):
         if now < self.last:
             raise ValueError('clock moved backwards')
@@ -54,6 +57,7 @@ class Verifier:
             if now >= deadline:
                 del self.pending[token]
 
+    # Create a bounded outstanding challenge for an enrolled peer.
     def issue(self, peer, now):
         self.expire(now)
         if peer not in self.enrolled or len(self.pending) >= 4:
@@ -65,6 +69,7 @@ class Verifier:
         self.pending[challenge] = (now + 10000, 0)
         return challenge
 
+    # Verify a proof in the context of outstanding local state.
     def verify(self, source, destination, proof, now):
         self.expire(now)
         if len(proof) != BODY.size + 64 or proof[0] != 2:

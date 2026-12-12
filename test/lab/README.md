@@ -1,8 +1,8 @@
 # RC3 NULL laboratory
 
-The active bench pins RC3 source hashes and explicitly builds the large profile. Historical workloads remain unchanged; retained-churn is a new distinct scenario. Cold churn is still tested. See [RC3 design](../../RC3.md).
+The active bench pins current RC3-derived readability source hashes and explicitly builds the large profile. Historical workloads remain unchanged; retained-churn is a new distinct scenario. Cold churn is still tested. See [RC3 design](../../RC3.md).
 
-Historical RC1 and RC2 descriptions below refer to their respective frozen commits, not the current defaults.
+See [source review](../../REVIEW.md) for updated pins. Historical RC1 and RC2 descriptions below refer to their respective frozen commits, not the current defaults.
 
 # NEITH RC2 / NULL laboratory
 

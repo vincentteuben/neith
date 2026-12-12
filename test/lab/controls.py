@@ -10,6 +10,7 @@ from bench import freeze, Node, Packet, topology, frames
 
 BROADCAST = 2**64-1
 
+# Independent graph reachability reference, not a NEITH routing table.
 def distances(links, source):
     d = {source: 0}
     q = collections.deque([source])
@@ -21,6 +22,7 @@ def distances(links, source):
                 q.append(j)
     return d
 
+# Low-load controls isolate reachability from queue pressure.
 def case(artifact, build, name, n, kind, dst, cut=False):
     links = topology(n, kind, 1979)
     if cut:

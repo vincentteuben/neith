@@ -7,6 +7,7 @@ import subprocess
 import sys
 
 HERE = Path(__file__).resolve().parent
+# Keep workload definitions stable across candidates; compare like with like.
 def matrix(profile):
     yield "baseline", ["--nodes","2","--topology","line","--rate","1","--ticks","100"]
     yield "baseline-repeat", ["--nodes","2","--topology","line","--rate","1","--ticks","100"]
@@ -26,6 +27,7 @@ def matrix(profile):
         yield "overload-500", ["--nodes","500","--topology","random","--rate","50","--ticks","50"]
         yield "long-virtual", ["--nodes","100","--rate",".1","--tick-ms","1000","--ticks","86400","--max-messages","1000000"]
 
+# Preserve failed and timed-out cases; do not convert them to passes.
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--profile",choices=["smoke","full"],default="smoke")

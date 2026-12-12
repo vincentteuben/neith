@@ -4,6 +4,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from model import Verifier, prove, BROADCAST
 
 
+# Acceptance of the standalone reference model, not of mesh authentication.
 class IdentityTests(unittest.TestCase):
     def setUp(self):
         self.key = Ed25519PrivateKey.generate()

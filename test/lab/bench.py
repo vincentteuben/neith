@@ -19,14 +19,15 @@ import time
 
 ROOT = Path(__file__).resolve().parents[2]
 PIN = {
-    "neith.cpp": "df7c1528d93e3a6eedab60013224e6354f80f3fd",
-    "neith.h": "7611b30da6d85b531e1b88c8a3f5ca4b2443096f",
+    "neith.cpp": "9e20e75fc63c07a1638fb2c08f359d62973ad1c1",
+    "neith.h": "7d8061d4b2c0248c63cf66c5b87b8526c29f0de4",
     "radio.h": "d9a1116035f40e4df6fc6007081b7438aea0c197",
 }
 
 def git_blob(data):
     return hashlib.sha1(("blob %d\0" % len(data)).encode() + data).hexdigest()
 
+# Verify exact source blobs before building; the manifest identifies what ran.
 def freeze(build):
     for name, expected in PIN.items():
         data = (ROOT / "src" / name).read_bytes()
@@ -47,10 +48,12 @@ def freeze(build):
                       "compiler": subprocess.check_output([compiler, "--version"], text=True).splitlines()[0],
                       "flags": flags, "core_flags": core_flags, "link_flags": ["-shared","-Wl,-Bsymbolic"], "host": os.uname().sysname + " " + os.uname().machine}
 
+# C ABI boundary: the host structure must match NeithPacket, including padding.
 class Packet(C.Structure):
     _fields_ = [("source", C.c_uint64), ("destination", C.c_uint64),
                 ("length", C.c_uint8), ("payload", C.c_uint8 * 224)]
 
+# Each copied shared library owns independent static node state.
 class Node:
     def __init__(self, path, address):
         self.lib = C.CDLL(str(path), mode=C.RTLD_LOCAL)
@@ -116,6 +119,7 @@ def percentile(hist, p):
         if rank <= 0:
             return value
 
+# Discrete-time model: workload, link queues and application oracle.
 def run(a, artifact, build):
     if a.nodes < 2 or a.nodes > 1000 or a.ticks < 3 or a.tick_ms < 1:
         raise ValueError("invalid nodes/ticks/tick-ms")
