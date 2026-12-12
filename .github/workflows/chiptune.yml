@@ -1,0 +1,18 @@
+name: Chiptune isolated socket lab
+on:
+  push:
+    branches: [chiptune-music-streamer]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  socket-lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh experiments/chiptune/run.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chiptune-wav
+          path: chiptune-output/*.wav
