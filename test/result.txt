@@ -1,0 +1,14 @@
+Local execution: GCC x86-64, -Os, C++11, freestanding object
+text=2663 data=0 bss=800
+Undefined symbols:
+  radio_rx(uint8_t&)
+  radio_tx(uint8_t)
+
+PASS 3-hop unicast / 224 bytes / escaping / destination only
+PASS cyclic broadcast / duplicate suppression
+PASS partition / recovery without route state
+PASS CRC rejection / resync / zero payload
+PASS local backpressure / TX error
+PASS clock wrap / continued communication
+
+Actual local run. AVR, upstream codec interoperability and peak nested stack not yet accepted.
