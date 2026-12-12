@@ -5,10 +5,17 @@ root=$PWD
 build=$(mktemp -d)
 trap 'rm -rf "$build"' EXIT HUP INT TERM
 cxx=g++
-cd "$build"
-flags='-std=c++11 -O0 -g -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -fno-pie --coverage'
-$cxx $flags -ffreestanding -fno-exceptions -fno-rtti -c "$root/src/neith.cpp" -o neith.o
-$cxx $flags -no-pie -I"$root/src" "$root/test/protocol.cpp" neith.o -o protocol
+common='-std=c++11 -O0 -g -Wall -Wextra -Werror -pedantic'
+core='-ffreestanding -fno-exceptions -fno-rtti'
+mkdir "$build/sanitize" "$build/coverage"
+cd "$build/sanitize"
+$cxx $common $core -fsanitize=address,undefined -fno-pie --coverage -c "$root/src/neith.cpp" -o neith.o
+$cxx $common -fsanitize=address,undefined -fno-pie --coverage -no-pie -I"$root/src" "$root/test/protocol.cpp" neith.o -o protocol
+./protocol
+gcov -b -c neith.gcno
+cd "$build/coverage"
+$cxx $common $core --coverage -c "$root/src/neith.cpp" -o neith.o
+$cxx $common --coverage -I"$root/src" "$root/test/protocol.cpp" neith.o -o protocol
 ./protocol
 gcov -b -c neith.gcno
 cd "$root"
