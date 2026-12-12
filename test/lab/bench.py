@@ -200,6 +200,10 @@ def run(a, artifact, build):
             history[(t-r[2])*a.tick_ms] += 1
 
     for t in range(a.ticks + a.drain_ticks):
+        if a.pace:
+            remaining = start_wall + t*a.tick_ms/1000 - time.monotonic()
+            if remaining > 0:
+                time.sleep(remaining)
         while pending and pending[0][0] <= t:
             _, _, i, j, frame = heapq.heappop(pending)
             reserved[j] -= len(frame)
@@ -237,6 +241,10 @@ def run(a, artifact, build):
                     collect(i, t)
                 if stop_offers:
                     break
+    if a.pace:
+        remaining = start_wall + (a.ticks+a.drain_ticks)*a.tick_ms/1000 - time.monotonic()
+        if remaining > 0:
+            time.sleep(remaining)
     wall = time.monotonic()-start_wall
     cpu = time.process_time()-start_cpu
     for key in ("offered","accepted","delivered","invalid","duplicate","partition_violations",
@@ -276,6 +284,7 @@ def parser():
     p.add_argument("--payload", type=int, default=16)
     p.add_argument("--max-messages", type=int, default=500000)
     p.add_argument("--seed", type=int, default=1979)
+    p.add_argument("--pace", action="store_true", help="pace simulated ticks against monotonic wall clock")
     return p
 
 def main():

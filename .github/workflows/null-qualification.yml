@@ -32,3 +32,31 @@ jobs:
         with:
           name: null-qualification-full
           path: results-full/
+  controls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p results-controls
+          set -o pipefail
+          python3 test/lab/controls.py | tee results-controls/controls.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: null-controls
+          path: results-controls/
+  paced-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p results-paced
+          set -o pipefail
+          python3 test/lab/bench.py --nodes 2 --topology line --rate 1 --ticks 100 --tick-ms 100 --drain-ticks 10 --pace | tee results-paced/paced.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: null-paced
+          path: results-paced/

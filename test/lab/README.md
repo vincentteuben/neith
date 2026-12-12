@@ -29,3 +29,7 @@ Frame-atomic local links, deterministic seeded workload, at least one tick propa
 - Release HOLD until approved capacity/recovery thresholds, continuous real-time endurance and target evidence are available. No tag or version bump. If integrity fails, preserve artifact/logs, do not fix core in this sprint.
 
 See `suite.py` for the matrix. Never point this lab at a real transport.
+
+## Qualification evidence
+
+See [results/REPORT.md](results/REPORT.md) for the actual failed RC1 qualification and measured limits. Run `python3 test/lab/controls.py` for low-load unicast/broadcast controls. The main workload remains unicast. Use `--pace` to pace virtual ticks against monotonic wall time; the short CI smoke is not a continuous 24-hour qualification.
