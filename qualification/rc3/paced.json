@@ -1,0 +1,95 @@
+{
+  "config": {
+    "delay_ms": 0,
+    "drain_ticks": 10,
+    "loss": 0,
+    "max_messages": 500000,
+    "nodes": 2,
+    "pace": true,
+    "payload": 16,
+    "queue": 4096,
+    "rate": 1,
+    "scenario": "normal",
+    "seed": 1979,
+    "tick_ms": 100,
+    "ticks": 100,
+    "topology": "line"
+  },
+  "counts": {
+    "accepted": 22,
+    "delivered": 22,
+    "delivered_payload_bytes": 352,
+    "duplicate": 0,
+    "invalid": 0,
+    "link_loss_frames": 0,
+    "not_delivered": 0,
+    "offered": 22,
+    "partition_violations": 0,
+    "peak_queue_bytes": 102,
+    "pending_frames_at_end": 0,
+    "queue_dropped_frames": 0,
+    "record_limit_reached": 0,
+    "rx_bytes_at_end": 0,
+    "tx_bytes": 1384,
+    "tx_frames": 24
+  },
+  "delivered_msg_per_virtual_offer_s": 2.2,
+  "delivered_msg_per_wall_s": 1.9999664194729254,
+  "delivered_payload_bytes_per_virtual_offer_s": 35.2,
+  "delivery_ratio": 1,
+  "host_peak_rss_kib": 25120,
+  "integrity_ok": true,
+  "latency_histogram_ms": {
+    "100": 22
+  },
+  "latency_ms": {
+    "max": 100,
+    "p50": 100,
+    "p95": 100,
+    "p99": 100
+  },
+  "manifest": {
+    "binary_sha256": "ce269580bdb8931de2a563e5b73543a5b215da5564ef438f2dccdbce47da5f01",
+    "compiler": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+    "core_blobs": {
+      "neith.cpp": "df7c1528d93e3a6eedab60013224e6354f80f3fd",
+      "neith.h": "7611b30da6d85b531e1b88c8a3f5ca4b2443096f",
+      "radio.h": "d9a1116035f40e4df6fc6007081b7438aea0c197"
+    },
+    "core_flags": [
+      "-std=c++11",
+      "-O2",
+      "-fPIC",
+      "-Wall",
+      "-Wextra",
+      "-ffreestanding",
+      "-DNEITH_SOURCES=2048",
+      "-DNEITH_INBOX=16",
+      "-DNEITH_RX_BUDGET=4096",
+      "-DNEITH_NEIGHBORS=128"
+    ],
+    "flags": [
+      "-std=c++11",
+      "-O2",
+      "-fPIC",
+      "-Wall",
+      "-Wextra"
+    ],
+    "host": "Linux x86_64",
+    "link_flags": [
+      "-shared",
+      "-Wl,-Bsymbolic"
+    ]
+  },
+  "offered_msg_per_virtual_s": 2.2,
+  "phases": {
+    "normal": {
+      "delivered": 22,
+      "offered": 22
+    }
+  },
+  "simulation_cpu_seconds": 0.016835674000000002,
+  "simulation_wall_seconds": 11.000184696000005,
+  "virtual_offer_seconds": 10,
+  "virtual_total_seconds": 11
+}

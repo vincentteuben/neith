@@ -1,0 +1,11 @@
+PASS 40 protocol scenarios
+   text	   data	    bss	    dec	    hex	filename
+   3736	      0	    840	   4576	   11e0	/tmp/tmp.fRGSNrXcFG/small.o
+                 U _Z8radio_rxRh
+                 U _Z8radio_txh
+   text	   data	    bss	    dec	    hex	filename
+   3851	      0	  55504	  59355	   e7db	/tmp/tmp.fRGSNrXcFG/large.o
+                 U _Z8radio_rxRh
+                 U _Z8radio_txh
+PASS small profile
+Ran 4 tests in 0.009s

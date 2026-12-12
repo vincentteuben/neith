@@ -1,0 +1,918 @@
+{
+  "commit": "6b8515b991e23a0b7f0698bd5c22214e3e0d177c",
+  "run": 49011955183,
+  "job": 150753105974,
+  "cases": [
+    {
+      "case": "baseline",
+      "exit": 0,
+      "integrity_ok": true,
+      "baseline_ok": true,
+      "delivery_ratio": 1,
+      "counts": {
+        "accepted": 22,
+        "delivered": 22,
+        "delivered_payload_bytes": 352,
+        "duplicate": 0,
+        "invalid": 0,
+        "link_loss_frames": 0,
+        "not_delivered": 0,
+        "offered": 22,
+        "partition_violations": 0,
+        "peak_queue_bytes": 102,
+        "pending_frames_at_end": 0,
+        "queue_dropped_frames": 0,
+        "record_limit_reached": 0,
+        "rx_bytes_at_end": 0,
+        "tx_bytes": 1384,
+        "tx_frames": 24
+      },
+      "wall_s": 0.0020942170000068927,
+      "p95_ms": 100,
+      "manifest": {
+        "binary_sha256": "ce269580bdb8931de2a563e5b73543a5b215da5564ef438f2dccdbce47da5f01",
+        "compiler": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+        "core_blobs": {
+          "neith.cpp": "df7c1528d93e3a6eedab60013224e6354f80f3fd",
+          "neith.h": "7611b30da6d85b531e1b88c8a3f5ca4b2443096f",
+          "radio.h": "d9a1116035f40e4df6fc6007081b7438aea0c197"
+        },
+        "core_flags": [
+          "-std=c++11",
+          "-O2",
+          "-fPIC",
+          "-Wall",
+          "-Wextra",
+          "-ffreestanding",
+          "-DNEITH_SOURCES=2048",
+          "-DNEITH_INBOX=16",
+          "-DNEITH_RX_BUDGET=4096",
+          "-DNEITH_NEIGHBORS=128"
+        ],
+        "flags": [
+          "-std=c++11",
+          "-O2",
+          "-fPIC",
+          "-Wall",
+          "-Wextra"
+        ],
+        "host": "Linux x86_64",
+        "link_flags": [
+          "-shared",
+          "-Wl,-Bsymbolic"
+        ]
+      }
+    },
+    {
+      "case": "baseline-repeat",
+      "exit": 0,
+      "integrity_ok": true,
+      "baseline_ok": true,
+      "delivery_ratio": 1,
+      "counts": {
+        "accepted": 22,
+        "delivered": 22,
+        "delivered_payload_bytes": 352,
+        "duplicate": 0,
+        "invalid": 0,
+        "link_loss_frames": 0,
+        "not_delivered": 0,
+        "offered": 22,
+        "partition_violations": 0,
+        "peak_queue_bytes": 102,
+        "pending_frames_at_end": 0,
+        "queue_dropped_frames": 0,
+        "record_limit_reached": 0,
+        "rx_bytes_at_end": 0,
+        "tx_bytes": 1384,
+        "tx_frames": 24
+      },
+      "wall_s": 0.002112611999990577,
+      "p95_ms": 100,
+      "manifest": {
+        "binary_sha256": "ce269580bdb8931de2a563e5b73543a5b215da5564ef438f2dccdbce47da5f01",
+        "compiler": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+        "core_blobs": {
+          "neith.cpp": "df7c1528d93e3a6eedab60013224e6354f80f3fd",
+          "neith.h": "7611b30da6d85b531e1b88c8a3f5ca4b2443096f",
+          "radio.h": "d9a1116035f40e4df6fc6007081b7438aea0c197"
+        },
+        "core_flags": [
+          "-std=c++11",
+          "-O2",
+          "-fPIC",
+          "-Wall",
+          "-Wextra",
+          "-ffreestanding",
+          "-DNEITH_SOURCES=2048",
+          "-DNEITH_INBOX=16",
+          "-DNEITH_RX_BUDGET=4096",
+          "-DNEITH_NEIGHBORS=128"
+        ],
+        "flags": [
+          "-std=c++11",
+          "-O2",
+          "-fPIC",
+          "-Wall",
+          "-Wextra"
+        ],
+        "host": "Linux x86_64",
+        "link_flags": [
+          "-shared",
+          "-Wl,-Bsymbolic"
+        ]
+      }
+    },
+    {
+      "case": "startup-10",
+      "exit": 0,
+      "integrity_ok": true,
+      "baseline_ok": true,
+      "delivery_ratio": null,
+      "counts": {
+        "accepted": 0,
+        "delivered": 0,
+        "delivered_payload_bytes": 0,
+        "duplicate": 0,
+        "invalid": 0,
+        "link_loss_frames": 0,
+        "not_delivered": 0,
+        "offered": 0,
+        "partition_violations": 0,
+        "peak_queue_bytes": 172,
+        "pending_frames_at_end": 0,
+        "queue_dropped_frames": 0,
+        "record_limit_reached": 0,
+        "rx_bytes_at_end": 0,
+        "tx_bytes": 430,
+        "tx_frames": 10
+      },
+      "wall_s": 0.0011565080000082162,
+      "p95_ms": null,
+      "manifest": {
+        "binary_sha256": "ce269580bdb8931de2a563e5b73543a5b215da5564ef438f2dccdbce47da5f01",
+        "compiler": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+        "core_blobs": {
+          "neith.cpp": "df7c1528d93e3a6eedab60013224e6354f80f3fd",
+          "neith.h": "7611b30da6d85b531e1b88c8a3f5ca4b2443096f",
+          "radio.h": "d9a1116035f40e4df6fc6007081b7438aea0c197"
+        },
+        "core_flags": [
+          "-std=c++11",
+          "-O2",
+          "-fPIC",
+          "-Wall",
+          "-Wextra",
+          "-ffreestanding",
+          "-DNEITH_SOURCES=2048",
+          "-DNEITH_INBOX=16",
+          "-DNEITH_RX_BUDGET=4096",
+          "-DNEITH_NEIGHBORS=128"
+        ],
+        "flags": [
+          "-std=c++11",
+          "-O2",
+          "-fPIC",
+          "-Wall",
+          "-Wextra"
+        ],
+        "host": "Linux x86_64",
+        "link_flags": [
+          "-shared",
+          "-Wl,-Bsymbolic"
+        ]
+      }
+    },
+    {
+      "case": "grid-10",
+      "exit": 0,
+      "integrity_ok": true,
+      "baseline_ok": true,
+      "delivery_ratio": 1,
+      "counts": {
+        "accepted": 52,
+        "delivered": 52,
+        "delivered_payload_bytes": 832,
+        "duplicate": 0,
+        "invalid": 0,
+        "link_loss_frames": 0,
+        "not_delivered": 0,
+        "offered": 52,
+        "partition_violations": 0,
+        "peak_queue_bytes": 708,
+        "pending_frames_at_end": 0,
+        "queue_dropped_frames": 0,
+        "record_limit_reached": 0,
+        "rx_bytes_at_end": 0,
+        "tx_bytes": 20734,
+        "tx_frames": 354
+      },
+      "wall_s": 0.00966863900001158,
+      "p95_ms": 400,
+      "manifest": {
+        "binary_sha256": "ce269580bdb8931de2a563e5b73543a5b215da5564ef438f2dccdbce47da5f01",
+        "compiler": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+        "core_blobs": {
+          "neith.cpp": "df7c1528d93e3a6eedab60013224e6354f80f3fd",
+          "neith.h": "7611b30da6d85b531e1b88c8a3f5ca4b2443096f",
+          "radio.h": "d9a1116035f40e4df6fc6007081b7438aea0c197"
+        },
+        "core_flags": [
+          "-std=c++11",
+          "-O2",
+          "-fPIC",
+          "-Wall",
+          "-Wextra",
+          "-ffreestanding",
+          "-DNEITH_SOURCES=2048",
+          "-DNEITH_INBOX=16",
+          "-DNEITH_RX_BUDGET=4096",
+          "-DNEITH_NEIGHBORS=128"
+        ],
+        "flags": [
+          "-std=c++11",
+          "-O2",
+          "-fPIC",
+          "-Wall",
+          "-Wextra"
+        ],
+        "host": "Linux x86_64",
+        "link_flags": [
+          "-shared",
+          "-Wl,-Bsymbolic"
+        ]
+      }
+    },
+    {
+      "case": "startup-100",
+      "exit": 0,
+      "integrity_ok": true,
+      "baseline_ok": true,
+      "delivery_ratio": null,
+      "counts": {
+        "accepted": 0,
+        "delivered": 0,
+        "delivered_payload_bytes": 0,
+        "duplicate": 0,
+        "invalid": 0,
+        "link_loss_frames": 0,
+        "not_delivered": 0,
+        "offered": 0,
+        "partition_violations": 0,
+        "peak_queue_bytes": 172,
+        "pending_frames_at_end": 0,
+        "queue_dropped_frames": 0,
+        "record_limit_reached": 0,
+        "rx_bytes_at_end": 0,
+        "tx_bytes": 4300,
+        "tx_frames": 100
+      },
+      "wall_s": 0.011069945999992115,
+      "p95_ms": null,
+      "manifest": {
+        "binary_sha256": "ce269580bdb8931de2a563e5b73543a5b215da5564ef438f2dccdbce47da5f01",
+        "compiler": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+        "core_blobs": {
+          "neith.cpp": "df7c1528d93e3a6eedab60013224e6354f80f3fd",
+          "neith.h": "7611b30da6d85b531e1b88c8a3f5ca4b2443096f",
+          "radio.h": "d9a1116035f40e4df6fc6007081b7438aea0c197"
+        },
+        "core_flags": [
+          "-std=c++11",
+          "-O2",
+          "-fPIC",
+          "-Wall",
+          "-Wextra",
+          "-ffreestanding",
+          "-DNEITH_SOURCES=2048",
+          "-DNEITH_INBOX=16",
+          "-DNEITH_RX_BUDGET=4096",
+          "-DNEITH_NEIGHBORS=128"
+        ],
+        "flags": [
+          "-std=c++11",
+          "-O2",
+          "-fPIC",
+          "-Wall",
+          "-Wextra"
+        ],
+        "host": "Linux x86_64",
+        "link_flags": [
+          "-shared",
+          "-Wl,-Bsymbolic"
+        ]
+      }
+    },
+    {
+      "case": "grid-100",
+      "exit": 0,
+      "integrity_ok": true,
+      "baseline_ok": true,
+      "delivery_ratio": 0.9919517102615694,
+      "counts": {
+        "accepted": 497,
+        "delivered": 493,
+        "delivered_payload_bytes": 7888,
+        "duplicate": 0,
+        "invalid": 0,
+        "link_loss_frames": 0,
+        "not_delivered": 4,
+        "offered": 497,
+        "partition_violations": 0,
+        "peak_queue_bytes": 4093,
+        "pending_frames_at_end": 0,
+        "queue_dropped_bytes": 76340,
+        "queue_dropped_frames": 1293,
+        "record_limit_reached": 0,
+        "rx_bytes_at_end": 0,
+        "tx_bytes": 2837077,
+        "tx_frames": 48041
+      },
+      "wall_s": 0.5915608950000149,
+      "p95_ms": 1300,
+      "manifest": {
+        "binary_sha256": "ce269580bdb8931de2a563e5b73543a5b215da5564ef438f2dccdbce47da5f01",
+        "compiler": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+        "core_blobs": {
+          "neith.cpp": "df7c1528d93e3a6eedab60013224e6354f80f3fd",
+          "neith.h": "7611b30da6d85b531e1b88c8a3f5ca4b2443096f",
+          "radio.h": "d9a1116035f40e4df6fc6007081b7438aea0c197"
+        },
+        "core_flags": [
+          "-std=c++11",
+          "-O2",
+          "-fPIC",
+          "-Wall",
+          "-Wextra",
+          "-ffreestanding",
+          "-DNEITH_SOURCES=2048",
+          "-DNEITH_INBOX=16",
+          "-DNEITH_RX_BUDGET=4096",
+          "-DNEITH_NEIGHBORS=128"
+        ],
+        "flags": [
+          "-std=c++11",
+          "-O2",
+          "-fPIC",
+          "-Wall",
+          "-Wextra"
+        ],
+        "host": "Linux x86_64",
+        "link_flags": [
+          "-shared",
+          "-Wl,-Bsymbolic"
+        ]
+      }
+    },
+    {
+      "case": "load-1",
+      "exit": 0,
+      "integrity_ok": true,
+      "baseline_ok": true,
+      "delivery_ratio": 1,
+      "counts": {
+        "accepted": 497,
+        "delivered": 497,
+        "delivered_payload_bytes": 7952,
+        "duplicate": 0,
+        "invalid": 0,
+        "link_loss_frames": 0,
+        "not_delivered": 0,
+        "offered": 497,
+        "partition_violations": 0,
+        "peak_queue_bytes": 4095,
+        "pending_frames_at_end": 0,
+        "queue_dropped_bytes": 452154,
+        "queue_dropped_frames": 7653,
+        "record_limit_reached": 0,
+        "rx_bytes_at_end": 0,
+        "tx_bytes": 2819025,
+        "tx_frames": 47735
+      },
+      "wall_s": 0.6103252679999969,
+      "p95_ms": 500,
+      "manifest": {
+        "binary_sha256": "ce269580bdb8931de2a563e5b73543a5b215da5564ef438f2dccdbce47da5f01",
+        "compiler": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+        "core_blobs": {
+          "neith.cpp": "df7c1528d93e3a6eedab60013224e6354f80f3fd",
+          "neith.h": "7611b30da6d85b531e1b88c8a3f5ca4b2443096f",
+          "radio.h": "d9a1116035f40e4df6fc6007081b7438aea0c197"
+        },
+        "core_flags": [
+          "-std=c++11",
+          "-O2",
+          "-fPIC",
+          "-Wall",
+          "-Wextra",
+          "-ffreestanding",
+          "-DNEITH_SOURCES=2048",
+          "-DNEITH_INBOX=16",
+          "-DNEITH_RX_BUDGET=4096",
+          "-DNEITH_NEIGHBORS=128"
+        ],
+        "flags": [
+          "-std=c++11",
+          "-O2",
+          "-fPIC",
+          "-Wall",
+          "-Wextra"
+        ],
+        "host": "Linux x86_64",
+        "link_flags": [
+          "-shared",
+          "-Wl,-Bsymbolic"
+        ]
+      }
+    },
+    {
+      "case": "load-10",
+      "exit": 0,
+      "integrity_ok": true,
+      "baseline_ok": true,
+      "delivery_ratio": 0.5136,
+      "counts": {
+        "accepted": 5000,
+        "delivered": 2568,
+        "delivered_payload_bytes": 41088,
+        "duplicate": 0,
+        "invalid": 0,
+        "link_loss_frames": 0,
+        "not_delivered": 2432,
+        "offered": 5000,
+        "partition_violations": 0,
+        "peak_queue_bytes": 4093,
+        "pending_frames_at_end": 0,
+        "queue_dropped_bytes": 31258786,
+        "queue_dropped_frames": 529083,
+        "record_limit_reached": 0,
+        "rx_bytes_at_end": 0,
+        "tx_bytes": 13666761,
+        "tx_frames": 231349
+      },
+      "wall_s": 1.760444146000026,
+      "p95_ms": 1500,
+      "manifest": {
+        "binary_sha256": "ce269580bdb8931de2a563e5b73543a5b215da5564ef438f2dccdbce47da5f01",
+        "compiler": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+        "core_blobs": {
+          "neith.cpp": "df7c1528d93e3a6eedab60013224e6354f80f3fd",
+          "neith.h": "7611b30da6d85b531e1b88c8a3f5ca4b2443096f",
+          "radio.h": "d9a1116035f40e4df6fc6007081b7438aea0c197"
+        },
+        "core_flags": [
+          "-std=c++11",
+          "-O2",
+          "-fPIC",
+          "-Wall",
+          "-Wextra",
+          "-ffreestanding",
+          "-DNEITH_SOURCES=2048",
+          "-DNEITH_INBOX=16",
+          "-DNEITH_RX_BUDGET=4096",
+          "-DNEITH_NEIGHBORS=128"
+        ],
+        "flags": [
+          "-std=c++11",
+          "-O2",
+          "-fPIC",
+          "-Wall",
+          "-Wextra"
+        ],
+        "host": "Linux x86_64",
+        "link_flags": [
+          "-shared",
+          "-Wl,-Bsymbolic"
+        ]
+      }
+    },
+    {
+      "case": "line",
+      "exit": 0,
+      "integrity_ok": true,
+      "baseline_ok": true,
+      "delivery_ratio": 0.24748490945674045,
+      "counts": {
+        "accepted": 497,
+        "delivered": 123,
+        "delivered_payload_bytes": 1968,
+        "duplicate": 0,
+        "invalid": 0,
+        "link_loss_frames": 0,
+        "not_delivered": 374,
+        "offered": 497,
+        "partition_violations": 0,
+        "peak_queue_bytes": 1121,
+        "pending_frames_at_end": 0,
+        "queue_dropped_frames": 0,
+        "record_limit_reached": 0,
+        "rx_bytes_at_end": 0,
+        "tx_bytes": 779844,
+        "tx_frames": 13224
+      },
+      "wall_s": 0.1554318169999931,
+      "p95_ms": 1500,
+      "manifest": {
+        "binary_sha256": "ce269580bdb8931de2a563e5b73543a5b215da5564ef438f2dccdbce47da5f01",
+        "compiler": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+        "core_blobs": {
+          "neith.cpp": "df7c1528d93e3a6eedab60013224e6354f80f3fd",
+          "neith.h": "7611b30da6d85b531e1b88c8a3f5ca4b2443096f",
+          "radio.h": "d9a1116035f40e4df6fc6007081b7438aea0c197"
+        },
+        "core_flags": [
+          "-std=c++11",
+          "-O2",
+          "-fPIC",
+          "-Wall",
+          "-Wextra",
+          "-ffreestanding",
+          "-DNEITH_SOURCES=2048",
+          "-DNEITH_INBOX=16",
+          "-DNEITH_RX_BUDGET=4096",
+          "-DNEITH_NEIGHBORS=128"
+        ],
+        "flags": [
+          "-std=c++11",
+          "-O2",
+          "-fPIC",
+          "-Wall",
+          "-Wextra"
+        ],
+        "host": "Linux x86_64",
+        "link_flags": [
+          "-shared",
+          "-Wl,-Bsymbolic"
+        ]
+      }
+    },
+    {
+      "case": "ring",
+      "exit": 0,
+      "integrity_ok": true,
+      "baseline_ok": true,
+      "delivery_ratio": 0.2796780684104628,
+      "counts": {
+        "accepted": 497,
+        "delivered": 139,
+        "delivered_payload_bytes": 2224,
+        "duplicate": 0,
+        "invalid": 0,
+        "link_loss_frames": 0,
+        "not_delivered": 358,
+        "offered": 497,
+        "partition_violations": 0,
+        "peak_queue_bytes": 1181,
+        "pending_frames_at_end": 0,
+        "queue_dropped_frames": 0,
+        "record_limit_reached": 0,
+        "rx_bytes_at_end": 0,
+        "tx_bytes": 850314,
+        "tx_frames": 14418
+      },
+      "wall_s": 0.16302399599999262,
+      "p95_ms": 1500,
+      "manifest": {
+        "binary_sha256": "ce269580bdb8931de2a563e5b73543a5b215da5564ef438f2dccdbce47da5f01",
+        "compiler": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+        "core_blobs": {
+          "neith.cpp": "df7c1528d93e3a6eedab60013224e6354f80f3fd",
+          "neith.h": "7611b30da6d85b531e1b88c8a3f5ca4b2443096f",
+          "radio.h": "d9a1116035f40e4df6fc6007081b7438aea0c197"
+        },
+        "core_flags": [
+          "-std=c++11",
+          "-O2",
+          "-fPIC",
+          "-Wall",
+          "-Wextra",
+          "-ffreestanding",
+          "-DNEITH_SOURCES=2048",
+          "-DNEITH_INBOX=16",
+          "-DNEITH_RX_BUDGET=4096",
+          "-DNEITH_NEIGHBORS=128"
+        ],
+        "flags": [
+          "-std=c++11",
+          "-O2",
+          "-fPIC",
+          "-Wall",
+          "-Wextra"
+        ],
+        "host": "Linux x86_64",
+        "link_flags": [
+          "-shared",
+          "-Wl,-Bsymbolic"
+        ]
+      }
+    },
+    {
+      "case": "star",
+      "exit": 0,
+      "integrity_ok": true,
+      "baseline_ok": true,
+      "delivery_ratio": 0.613682092555332,
+      "counts": {
+        "accepted": 497,
+        "delivered": 305,
+        "delivered_payload_bytes": 4880,
+        "duplicate": 0,
+        "invalid": 0,
+        "link_loss_frames": 0,
+        "not_delivered": 192,
+        "offered": 497,
+        "partition_violations": 0,
+        "peak_queue_bytes": 4092,
+        "pending_frames_at_end": 0,
+        "queue_dropped_bytes": 207391,
+        "queue_dropped_frames": 3494,
+        "record_limit_reached": 0,
+        "rx_bytes_at_end": 0,
+        "tx_bytes": 333456,
+        "tx_frames": 5647
+      },
+      "wall_s": 0.1588091810000094,
+      "p95_ms": 200,
+      "manifest": {
+        "binary_sha256": "ce269580bdb8931de2a563e5b73543a5b215da5564ef438f2dccdbce47da5f01",
+        "compiler": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+        "core_blobs": {
+          "neith.cpp": "df7c1528d93e3a6eedab60013224e6354f80f3fd",
+          "neith.h": "7611b30da6d85b531e1b88c8a3f5ca4b2443096f",
+          "radio.h": "d9a1116035f40e4df6fc6007081b7438aea0c197"
+        },
+        "core_flags": [
+          "-std=c++11",
+          "-O2",
+          "-fPIC",
+          "-Wall",
+          "-Wextra",
+          "-ffreestanding",
+          "-DNEITH_SOURCES=2048",
+          "-DNEITH_INBOX=16",
+          "-DNEITH_RX_BUDGET=4096",
+          "-DNEITH_NEIGHBORS=128"
+        ],
+        "flags": [
+          "-std=c++11",
+          "-O2",
+          "-fPIC",
+          "-Wall",
+          "-Wextra"
+        ],
+        "host": "Linux x86_64",
+        "link_flags": [
+          "-shared",
+          "-Wl,-Bsymbolic"
+        ]
+      }
+    },
+    {
+      "case": "partition",
+      "exit": 0,
+      "integrity_ok": true,
+      "baseline_ok": true,
+      "delivery_ratio": 0.7512493059411438,
+      "counts": {
+        "accepted": 1801,
+        "delivered": 1353,
+        "delivered_payload_bytes": 21648,
+        "duplicate": 0,
+        "invalid": 0,
+        "link_loss_frames": 0,
+        "not_delivered": 448,
+        "offered": 1801,
+        "partition_filtered_frames": 6112,
+        "partition_inflight_drops": 220,
+        "partition_violations": 0,
+        "peak_queue_bytes": 4094,
+        "pending_frames_at_end": 0,
+        "queue_dropped_bytes": 3514382,
+        "queue_dropped_frames": 59491,
+        "record_limit_reached": 0,
+        "rx_bytes_at_end": 0,
+        "tx_bytes": 7503040,
+        "tx_frames": 127016
+      },
+      "wall_s": 1.4506055950000132,
+      "p95_ms": 1400,
+      "manifest": {
+        "binary_sha256": "ce269580bdb8931de2a563e5b73543a5b215da5564ef438f2dccdbce47da5f01",
+        "compiler": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+        "core_blobs": {
+          "neith.cpp": "df7c1528d93e3a6eedab60013224e6354f80f3fd",
+          "neith.h": "7611b30da6d85b531e1b88c8a3f5ca4b2443096f",
+          "radio.h": "d9a1116035f40e4df6fc6007081b7438aea0c197"
+        },
+        "core_flags": [
+          "-std=c++11",
+          "-O2",
+          "-fPIC",
+          "-Wall",
+          "-Wextra",
+          "-ffreestanding",
+          "-DNEITH_SOURCES=2048",
+          "-DNEITH_INBOX=16",
+          "-DNEITH_RX_BUDGET=4096",
+          "-DNEITH_NEIGHBORS=128"
+        ],
+        "flags": [
+          "-std=c++11",
+          "-O2",
+          "-fPIC",
+          "-Wall",
+          "-Wextra"
+        ],
+        "host": "Linux x86_64",
+        "link_flags": [
+          "-shared",
+          "-Wl,-Bsymbolic"
+        ]
+      }
+    },
+    {
+      "case": "churn",
+      "exit": 3,
+      "integrity_ok": false,
+      "baseline_ok": true,
+      "delivery_ratio": 0.8280467445742905,
+      "counts": {
+        "accepted": 1797,
+        "delivered": 1488,
+        "delivered_payload_bytes": 23808,
+        "duplicate": 1,
+        "invalid": 0,
+        "link_loss_frames": 0,
+        "not_delivered": 309,
+        "offered": 1797,
+        "partition_violations": 0,
+        "peak_queue_bytes": 4094,
+        "pending_frames_at_end": 0,
+        "queue_dropped_bytes": 4711552,
+        "queue_dropped_frames": 79739,
+        "record_limit_reached": 0,
+        "restarts": 9,
+        "rx_bytes_at_end": 0,
+        "tx_bytes": 8118951,
+        "tx_frames": 137433
+      },
+      "wall_s": 1.4685297789999936,
+      "p95_ms": 1400,
+      "manifest": {
+        "binary_sha256": "ce269580bdb8931de2a563e5b73543a5b215da5564ef438f2dccdbce47da5f01",
+        "compiler": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+        "core_blobs": {
+          "neith.cpp": "df7c1528d93e3a6eedab60013224e6354f80f3fd",
+          "neith.h": "7611b30da6d85b531e1b88c8a3f5ca4b2443096f",
+          "radio.h": "d9a1116035f40e4df6fc6007081b7438aea0c197"
+        },
+        "core_flags": [
+          "-std=c++11",
+          "-O2",
+          "-fPIC",
+          "-Wall",
+          "-Wextra",
+          "-ffreestanding",
+          "-DNEITH_SOURCES=2048",
+          "-DNEITH_INBOX=16",
+          "-DNEITH_RX_BUDGET=4096",
+          "-DNEITH_NEIGHBORS=128"
+        ],
+        "flags": [
+          "-std=c++11",
+          "-O2",
+          "-fPIC",
+          "-Wall",
+          "-Wextra"
+        ],
+        "host": "Linux x86_64",
+        "link_flags": [
+          "-shared",
+          "-Wl,-Bsymbolic"
+        ]
+      }
+    },
+    {
+      "case": "retained-churn",
+      "exit": 0,
+      "integrity_ok": true,
+      "baseline_ok": true,
+      "delivery_ratio": 0.8180300500834724,
+      "counts": {
+        "accepted": 1797,
+        "delivered": 1470,
+        "delivered_payload_bytes": 23520,
+        "duplicate": 0,
+        "invalid": 0,
+        "link_loss_frames": 0,
+        "not_delivered": 327,
+        "offered": 1797,
+        "partition_violations": 0,
+        "peak_queue_bytes": 4094,
+        "pending_frames_at_end": 0,
+        "queue_dropped_bytes": 4719387,
+        "queue_dropped_frames": 79856,
+        "record_limit_reached": 0,
+        "restarts": 9,
+        "rx_bytes_at_end": 0,
+        "tx_bytes": 8103737,
+        "tx_frames": 137158
+      },
+      "wall_s": 1.4422480860000064,
+      "p95_ms": 1400,
+      "manifest": {
+        "binary_sha256": "ce269580bdb8931de2a563e5b73543a5b215da5564ef438f2dccdbce47da5f01",
+        "compiler": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+        "core_blobs": {
+          "neith.cpp": "df7c1528d93e3a6eedab60013224e6354f80f3fd",
+          "neith.h": "7611b30da6d85b531e1b88c8a3f5ca4b2443096f",
+          "radio.h": "d9a1116035f40e4df6fc6007081b7438aea0c197"
+        },
+        "core_flags": [
+          "-std=c++11",
+          "-O2",
+          "-fPIC",
+          "-Wall",
+          "-Wextra",
+          "-ffreestanding",
+          "-DNEITH_SOURCES=2048",
+          "-DNEITH_INBOX=16",
+          "-DNEITH_RX_BUDGET=4096",
+          "-DNEITH_NEIGHBORS=128"
+        ],
+        "flags": [
+          "-std=c++11",
+          "-O2",
+          "-fPIC",
+          "-Wall",
+          "-Wextra"
+        ],
+        "host": "Linux x86_64",
+        "link_flags": [
+          "-shared",
+          "-Wl,-Bsymbolic"
+        ]
+      }
+    },
+    {
+      "case": "loss-delay",
+      "exit": 0,
+      "integrity_ok": true,
+      "baseline_ok": true,
+      "delivery_ratio": 1,
+      "counts": {
+        "accepted": 404,
+        "delivered": 404,
+        "delivered_payload_bytes": 6464,
+        "duplicate": 0,
+        "invalid": 0,
+        "link_loss_frames": 6889,
+        "not_delivered": 0,
+        "offered": 404,
+        "partition_violations": 0,
+        "peak_queue_bytes": 2360,
+        "pending_frames_at_end": 0,
+        "queue_dropped_frames": 0,
+        "record_limit_reached": 0,
+        "rx_bytes_at_end": 0,
+        "tx_bytes": 2279823,
+        "tx_frames": 38598
+      },
+      "wall_s": 0.5525275969999939,
+      "p95_ms": 260,
+      "manifest": {
+        "binary_sha256": "ce269580bdb8931de2a563e5b73543a5b215da5564ef438f2dccdbce47da5f01",
+        "compiler": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+        "core_blobs": {
+          "neith.cpp": "df7c1528d93e3a6eedab60013224e6354f80f3fd",
+          "neith.h": "7611b30da6d85b531e1b88c8a3f5ca4b2443096f",
+          "radio.h": "d9a1116035f40e4df6fc6007081b7438aea0c197"
+        },
+        "core_flags": [
+          "-std=c++11",
+          "-O2",
+          "-fPIC",
+          "-Wall",
+          "-Wextra",
+          "-ffreestanding",
+          "-DNEITH_SOURCES=2048",
+          "-DNEITH_INBOX=16",
+          "-DNEITH_RX_BUDGET=4096",
+          "-DNEITH_NEIGHBORS=128"
+        ],
+        "flags": [
+          "-std=c++11",
+          "-O2",
+          "-fPIC",
+          "-Wall",
+          "-Wextra"
+        ],
+        "host": "Linux x86_64",
+        "link_flags": [
+          "-shared",
+          "-Wl,-Bsymbolic"
+        ]
+      }
+    }
+  ]
+}

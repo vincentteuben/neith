@@ -1,0 +1,145 @@
+{
+  "manifest": {
+    "core_blobs": {
+      "neith.cpp": "df7c1528d93e3a6eedab60013224e6354f80f3fd",
+      "neith.h": "7611b30da6d85b531e1b88c8a3f5ca4b2443096f",
+      "radio.h": "d9a1116035f40e4df6fc6007081b7438aea0c197"
+    },
+    "binary_sha256": "ce269580bdb8931de2a563e5b73543a5b215da5564ef438f2dccdbce47da5f01",
+    "compiler": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+    "flags": [
+      "-std=c++11",
+      "-O2",
+      "-fPIC",
+      "-Wall",
+      "-Wextra"
+    ],
+    "core_flags": [
+      "-std=c++11",
+      "-O2",
+      "-fPIC",
+      "-Wall",
+      "-Wextra",
+      "-ffreestanding",
+      "-DNEITH_SOURCES=2048",
+      "-DNEITH_INBOX=16",
+      "-DNEITH_RX_BUDGET=4096",
+      "-DNEITH_NEIGHBORS=128"
+    ],
+    "link_flags": [
+      "-shared",
+      "-Wl,-Bsymbolic"
+    ],
+    "host": "Linux x86_64"
+  },
+  "controls": [
+    {
+      "case": "direct",
+      "nodes": 2,
+      "expected": 1,
+      "delivered": 1,
+      "missing": [],
+      "unexpected": [],
+      "duplicate": 0,
+      "invalid": 0,
+      "tx_frames": 3,
+      "pass": true
+    },
+    {
+      "case": "sixteen-hops",
+      "nodes": 17,
+      "expected": 1,
+      "delivered": 1,
+      "missing": [],
+      "unexpected": [],
+      "duplicate": 0,
+      "invalid": 0,
+      "tx_frames": 33,
+      "pass": true
+    },
+    {
+      "case": "beyond-hop-limit",
+      "nodes": 18,
+      "expected": 0,
+      "delivered": 0,
+      "missing": [],
+      "unexpected": [],
+      "duplicate": 0,
+      "invalid": 0,
+      "tx_frames": 34,
+      "pass": true
+    },
+    {
+      "case": "broadcast-line",
+      "nodes": 10,
+      "expected": 9,
+      "delivered": 9,
+      "missing": [],
+      "unexpected": [],
+      "duplicate": 0,
+      "invalid": 0,
+      "tx_frames": 20,
+      "pass": true
+    },
+    {
+      "case": "broadcast-grid",
+      "nodes": 50,
+      "expected": 49,
+      "delivered": 49,
+      "missing": [],
+      "unexpected": [],
+      "duplicate": 0,
+      "invalid": 0,
+      "tx_frames": 100,
+      "pass": true
+    },
+    {
+      "case": "broadcast-ring",
+      "nodes": 100,
+      "expected": 32,
+      "delivered": 32,
+      "missing": [],
+      "unexpected": [],
+      "duplicate": 0,
+      "invalid": 0,
+      "tx_frames": 131,
+      "pass": true
+    },
+    {
+      "case": "broadcast-partition",
+      "nodes": 20,
+      "expected": 9,
+      "delivered": 9,
+      "missing": [],
+      "unexpected": [],
+      "duplicate": 0,
+      "invalid": 0,
+      "tx_frames": 30,
+      "pass": true
+    },
+    {
+      "case": "unicast-partition",
+      "nodes": 20,
+      "expected": 0,
+      "delivered": 0,
+      "missing": [],
+      "unexpected": [],
+      "duplicate": 0,
+      "invalid": 0,
+      "tx_frames": 30,
+      "pass": true
+    },
+    {
+      "case": "unicast-connected-control",
+      "nodes": 20,
+      "expected": 1,
+      "delivered": 1,
+      "missing": [],
+      "unexpected": [],
+      "duplicate": 0,
+      "invalid": 0,
+      "tx_frames": 39,
+      "pass": true
+    }
+  ]
+}
