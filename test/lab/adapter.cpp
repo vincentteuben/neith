@@ -30,6 +30,11 @@ int lab_init( uint64_t address ) {
     tx.clear();
     return neith_init( address );
 }
+int lab_restart( uint64_t address, uint32_t now ) {
+    rx.clear();
+    tx.clear();
+    return neith_restart( address, now );
+}
 void lab_update( uint32_t now ) { neith_update( now ); }
 int lab_send( uint64_t dst, const void* p, size_t n ) {
     return dst == UINT64_MAX ? neith_broadcast( p, n ) : neith_unicast( dst, p, n );

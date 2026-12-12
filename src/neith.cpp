@@ -1,5 +1,5 @@
 // =============================================================================
-// NEITH RC2 - Universal Mesh Networking
+// NEITH RC3 - Universal Mesh Networking
 // Small by design. Not by optimization.
 // APP <--> NEITH (NWK) <--> RADIO (MAC)
 // NULL acceptance only.
@@ -10,13 +10,13 @@
 #define NEITH_NEIGHBORS 4
 #endif
 #ifndef NEITH_SOURCES
-#define NEITH_SOURCES 2048
+#define NEITH_SOURCES 8
 #endif
 #ifndef NEITH_INBOX
-#define NEITH_INBOX 16
+#define NEITH_INBOX 1
 #endif
 #ifndef NEITH_RX_BUDGET
-#define NEITH_RX_BUDGET 4096
+#define NEITH_RX_BUDGET 1024
 #endif
 static_assert( NEITH_NEIGHBORS > 0 && NEITH_SOURCES > 0 &&
                NEITH_INBOX > 0 && NEITH_RX_BUDGET > 0, "Empty capacity" );
@@ -36,7 +36,6 @@ struct Peer { uint64_t address; uint32_t time; bool valid; };
 struct Stamp {
     uint64_t address, seen;
     uint32_t newest, time;
-    bool valid;
 };
 struct Decoder {
     uint8_t bytes[max_body];
@@ -95,10 +94,11 @@ struct Encoder {
 };
 
 bool send_frame( uint8_t kind, uint8_t hops, uint64_t source,
-                 uint64_t destination, uint32_t id, const uint8_t* bytes, size_t count ) {
+                 uint64_t destination, uint32_t id, const uint8_t* bytes, size_t count,
+                 uint64_t link = broadcast ) {
     Encoder tx = { 0xffff, radio_tx( delimiter ) };
     tx.field( node.address, 8 );
-    tx.field( broadcast, 8 );
+    tx.field( link, 8 );
     tx.field( nwk_header + count, 1 );
     tx.field( kind, 1 );
     tx.field( hops, 1 );
@@ -134,6 +134,17 @@ void hear( uint64_t address ) {
     node.peers[choice] = { address, node.now, true };
 }
 
+// A fresh directly heard destination is a last-hop shortcut. Periodically
+// retain ordinary flooding so a stale/asymmetric hint is not permanent.
+uint64_t next_link( uint64_t destination, uint32_t id, uint64_t previous ) {
+    if( destination == broadcast || destination == previous || (id & 3u) == 0 )
+        return broadcast;
+    for( const auto& p : node.peers )
+        if( p.valid && p.address == destination && node.now - p.time < 2000 )
+            return destination;
+    return broadcast;
+}
+
 size_t source_index( uint64_t source ) {
     // Fold the complete EUID into a bounded table index.
     uint32_t key = uint32_t(source) ^ uint32_t(source >> 32);
@@ -144,7 +155,7 @@ size_t source_index( uint64_t source ) {
 }
 
 bool live( const Stamp& s ) {
-    return s.valid && node.now - s.time < retention;
+    return s.newest && node.now - s.time < retention;
 }
 
 bool already_seen( uint64_t source, uint32_t id ) {
@@ -170,11 +181,11 @@ bool already_seen( uint64_t source, uint32_t id ) {
         }
         if( !live(s) && choice == NEITH_SOURCES ) choice = index;
         // Never-used slots terminate a probe; expired slots are tombstones.
-        if( !s.valid ) break;
+        if( !s.newest ) break;
         if( ++index == NEITH_SOURCES ) index = 0;
     }
     if( choice == NEITH_SOURCES ) return true;
-    node.recent[choice] = { source, 1, id, node.now, true };
+    node.recent[choice] = { source, 1, id, node.now };
     return false;
 }
 
@@ -218,8 +229,11 @@ void accept_frame( const uint8_t* b, size_t n ) {
     if( already_seen(source, id) ) return;
     if( destination == node.address || destination == broadcast )
         deliver( source, destination, b + mac_header + nwk_header, count );
-    if( destination != node.address && hops > 1 )
-        send_frame( data, uint8_t(hops - 1), source, destination, id, b + mac_header + nwk_header, count );
+    if( destination != node.address && hops > 1 ) {
+        uint64_t link_hint = next_link( destination, id, previous );
+        send_frame( data, uint8_t(hops - 1), source, destination, id,
+                    b + mac_header + nwk_header, count, link_hint );
+    }
 }
 
 void decode( uint8_t byte ) {
@@ -256,7 +270,8 @@ bool transmit( uint64_t destination, const void* payload, size_t count ) {
     const uint8_t* bytes = static_cast<const uint8_t*>(payload);
     if( destination == node.address ) return deliver( node.address, destination, bytes, count );
     if( ++node.sequence == 0 ) ++node.sequence;
-    return send_frame( data, max_hops, node.address, destination, node.sequence, bytes, count );
+    return send_frame( data, max_hops, node.address, destination, node.sequence,
+                       bytes, count, next_link(destination, node.sequence, node.address) );
 }
 } // namespace
 
@@ -272,8 +287,23 @@ bool neith_init( uint64_t address ) {
     node.rx.length = 0;
     node.rx.open = node.rx.escaped = node.rx.rejected = false;
     for( auto& p : node.peers ) p.valid = false;
-    for( auto& s : node.recent ) s.valid = false;
+    for( auto& s : node.recent ) s.newest = 0;
     node.ready = true;
+    return true;
+}
+
+// In-place restart with retained RAM and the same monotonic clock.
+// A power loss is a cold init, not a retained restart.
+bool neith_restart( uint64_t address, uint32_t now_ms ) {
+    if( !node.ready || node.address != address ||
+        uint32_t(now_ms - node.now) >= 0x80000000u ) return false;
+    node.now = now_ms;
+    node.next_hello = now_ms;
+    node.announced = false;
+    node.head = node.count = 0;
+    node.rx.length = 0;
+    node.rx.open = node.rx.escaped = node.rx.rejected = false;
+    for( auto& p : node.peers ) p.valid = false;
     return true;
 }
 

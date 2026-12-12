@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic, process-local qualification of the pinned RC2 core."""
+"""Deterministic, process-local qualification of the pinned RC3 core."""
 import argparse
 import collections
 import ctypes as C
@@ -19,8 +19,8 @@ import time
 
 ROOT = Path(__file__).resolve().parents[2]
 PIN = {
-    "neith.cpp": "d6277e5e6f2d959036b5fa447ef523ab1eb6b3cf",
-    "neith.h": "42cd6f03b6dd57b358a7bb40a2a1620d42a03008",
+    "neith.cpp": "df7c1528d93e3a6eedab60013224e6354f80f3fd",
+    "neith.h": "7611b30da6d85b531e1b88c8a3f5ca4b2443096f",
     "radio.h": "d9a1116035f40e4df6fc6007081b7438aea0c197",
 }
 
@@ -31,12 +31,12 @@ def freeze(build):
     for name, expected in PIN.items():
         data = (ROOT / "src" / name).read_bytes()
         if git_blob(data) != expected:
-            raise RuntimeError("RC2 freeze violation: " + name)
+            raise RuntimeError("RC3 freeze violation: " + name)
         (build / name).write_bytes(data)
-    artifact = build / "rc2.so"
+    artifact = build / "rc3.so"
     compiler = os.environ.get("CXX", "g++")
     flags = ["-std=c++11", "-O2", "-fPIC", "-Wall", "-Wextra"]
-    core_flags = [*flags, "-ffreestanding"]
+    core_flags = [*flags, "-ffreestanding", "-DNEITH_SOURCES=2048", "-DNEITH_INBOX=16", "-DNEITH_RX_BUDGET=4096", "-DNEITH_NEIGHBORS=128"]
     subprocess.run([compiler, *core_flags, "-I", str(build), "-c", str(build / "neith.cpp"),
                     "-o", str(build / "core.o")], check=True)
     subprocess.run([compiler, *flags, "-I", str(build), "-c",
@@ -57,6 +57,7 @@ class Node:
         signatures = {
             "init": ([C.c_uint64], C.c_int),
             "update": ([C.c_uint32], None),
+            "restart": ([C.c_uint64, C.c_uint32], C.c_int),
             "send": ([C.c_uint64, C.c_void_p, C.c_size_t], C.c_int),
             "receive": ([C.POINTER(Packet)], C.c_int),
             "pending": ([], C.c_size_t),
@@ -211,9 +212,13 @@ def run(a, artifact, build):
                 stats["partition_inflight_drops"] += 1
             elif not nodes[j].feed(frame, len(frame), a.queue):
                 raise RuntimeError("RX reservation invariant broken")
-        if a.scenario == "churn" and t < a.ticks and t and t % max(1, a.ticks//10) == 0:
+        if a.scenario in ("churn", "retained-churn") and t < a.ticks and t and t % max(1, a.ticks//10) == 0:
             i = traffic_rng.randrange(n)
-            nodes[i].init(i+1)
+            if a.scenario == "retained-churn":
+                if not nodes[i].restart(i+1, t*a.tick_ms):
+                    raise RuntimeError("retained restart rejected")
+            else:
+                nodes[i].init(i+1)
             stats["restarts"] += 1
         # Rotate scheduling order, but all frames have at least one tick of delay.
         for offset in range(n):
@@ -273,7 +278,7 @@ def parser():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--nodes", type=int, default=10)
     p.add_argument("--topology", choices=["line","ring","grid","random","star"], default="grid")
-    p.add_argument("--scenario", choices=["normal","partition","churn"], default="normal")
+    p.add_argument("--scenario", choices=["normal","partition","churn","retained-churn"], default="normal")
     p.add_argument("--ticks", type=int, default=100)
     p.add_argument("--tick-ms", type=int, default=100)
     p.add_argument("--drain-ticks", type=int, default=100)

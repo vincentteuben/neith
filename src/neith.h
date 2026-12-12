@@ -30,3 +30,8 @@ void neith_update( uint32_t now_ms );
 bool neith_unicast( uint64_t destination, const void* data, size_t length );
 bool neith_broadcast( const void* data, size_t length );
 bool neith_receive( NeithPacket& packet );
+
+// Optional retained-RAM restart; same address and monotonic clock required.
+// Clears RX/inbox and discovery, retains sequence and duplicate windows.
+// Does not provide persistence across loss of power.
+bool neith_restart( uint64_t address, uint32_t now_ms );

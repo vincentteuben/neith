@@ -20,6 +20,7 @@ def matrix(profile):
         yield kind, ["--nodes","100","--topology",kind,"--rate","1","--ticks","50"]
     yield "partition", ["--nodes","100","--scenario","partition","--rate","2","--ticks","90"]
     yield "churn", ["--nodes","100","--scenario","churn","--rate","2","--ticks","90"]
+    yield "retained-churn", ["--nodes","100","--scenario","retained-churn","--rate","2","--ticks","90"]
     yield "loss-delay", ["--nodes","100","--loss",".05","--delay-ms","20","--tick-ms","10","--rate","2","--ticks","200"]
     if profile != "smoke":
         yield "overload-500", ["--nodes","500","--topology","random","--rate","50","--ticks","50"]

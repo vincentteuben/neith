@@ -1,20 +1,17 @@
-# NEITH RC2 — Universal Mesh Networking
+# NEITH RC3 — Universal Mesh Networking
 
 **Small by design. Not by optimization.**
 
-12 December 2026 — isolated NULL / LocalLink release candidate. Same public contract and v0.1 wire protocol as RC1. The default profile now prioritizes bounded multi-source duplicate suppression and FIFO receive buffering over the original tiny RAM goal.
+12 December 2026 — isolated NULL / LocalLink candidate.
 
-- [RC2 changes and open acceptance gates](RC2.md)
+- [RC3 design and qualification boundary](RC3.md)
 - [Public contract](src/neith.h)
 - [Radio byte contract](src/radio.h)
-- [Protocol and architecture](NEITH.md)
-- [RC1 qualification evidence](test/lab/results/REPORT.md)
-- [Historical RC1 integration](RC1.md)
-- [Identity host experiment](identity/IDENTITY.md)
+- [Wire protocol](NEITH.md)
+- [RC2 evidence](qualification/rc2/REPORT.md)
+- [RC1 evidence](test/lab/results/REPORT.md)
 
-    sh test/rc2.sh
-    python3 test/lab/suite.py --profile smoke --output results-rc2-smoke
+    sh test/rc3.sh
+    python3 test/lab/suite.py --profile smoke --output results-rc3-smoke
 
-C++11 freestanding core; no heap or additional runtime dependency. Host laboratory alone uses Python and hosted C++.
-
-No public transport approval, authenticated commands, guaranteed delivery or automatic OTA. NEITH 1.0.0 remains on hold pending qualification.
+C++11 freestanding. The small default and larger laboratory profile have different resource limits. No public forwarding, guaranteed delivery, authenticated command or OTA approval. Release 1.0.0 remains gated by actual qualification.

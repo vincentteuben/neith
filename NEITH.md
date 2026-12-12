@@ -2,6 +2,8 @@
 
 RC2 retains the wire format but changes cache, receive and work-budget behavior. See [RC2.md](RC2.md) for current behavior; the details below describe historical RC1, not the RC2 defaults.
 
+RC3 keeps the wire layout and adds a last-hop MAC destination hint plus retained-RAM restart. See [RC3.md](RC3.md) for active behavior.
+
 ## Contract
 
 The five functions in src/neith.h are the only application API. One node per compiled core instance. Addresses are unsigned 64-bit, all-ones is reserved for broadcast. Zero is allowed for local tests, not proof of an allocated identity. Initialize once before use; init resets volatile state. Supply monotonically advancing milliseconds modulo 2^32 to update; call frequently. RX is bounded to 1024 bytes per update; TX is synchronous with the byte adapter. A true send means local acceptance (all frame bytes accepted or self-unicast placed in the mailbox), never remote delivery. False may leave an incomplete frame; a subsequent delimiter resynchronizes the decoder. No automatic retries. Receive leaves its argument unchanged on false; only length bytes are meaningful. An occupied mailbox drops further local deliveries; forwarding is independent. A broadcast is not echoed to its own application.
