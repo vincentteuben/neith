@@ -36,7 +36,7 @@ static NeithPacket inbox;
 static uint8_t body[mac_header + 255 + 2];
 static uint64_t own;
 static uint32_t clock_ms, sequence, last_hello;
-static size_t used;
+static size_t used, duplicate_cursor;
 static bool ready, full, active, escaped, invalid, announced;
 
 uint16_t crc_update( uint16_t crc, uint8_t b ) {
@@ -91,14 +91,16 @@ void observe( uint64_t address ) {
 }
 
 bool seen( uint64_t source, uint32_t id ) {
-    size_t slot = 0;
-    for( size_t i = 0; i < NEITH_DUPLICATES; ++i ) {
+    size_t slot = duplicate_cursor;
+    for( size_t offset = 0; offset < NEITH_DUPLICATES; ++offset ) {
+        const size_t i = (duplicate_cursor + offset) % NEITH_DUPLICATES;
         const Entry& e = duplicates[i];
         if( e.sequence && e.address == source && e.sequence == id ) return true;
-        if( !e.sequence || (duplicates[slot].sequence &&
+        if( duplicates[slot].sequence && (!e.sequence ||
             clock_ms - e.seen > clock_ms - duplicates[slot].seen) ) slot = i;
     }
     duplicates[slot] = { source, id, clock_ms };
+    duplicate_cursor = (slot + 1) % NEITH_DUPLICATES;
     return false;
 }
 
@@ -170,7 +172,7 @@ bool neith_init( uint64_t address ) {
     if( address == all ) return false;
     own = address;
     sequence = clock_ms = last_hello = 0;
-    used = 0;
+    used = duplicate_cursor = 0;
     full = active = escaped = invalid = announced = false;
     for( auto& e : duplicates ) e.sequence = 0;
     for( auto& n : neighbors ) n.active = false;
