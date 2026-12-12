@@ -20,3 +20,15 @@ jobs:
         with:
           name: null-qualification
           path: results-smoke/
+  full:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s test/lab -p 'test_*.py'
+      - run: python3 test/lab/suite.py --profile full --output results-full --timeout 3600
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: null-qualification-full
+          path: results-full/

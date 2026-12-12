@@ -41,6 +41,8 @@ def main():
             r=subprocess.run(cmd,capture_output=True,text=True,timeout=a.timeout)
             (out/(name+".stderr")).write_text(r.stderr)
             (out/(name+".json")).write_text(r.stdout)
+            if not r.stdout.strip():
+                raise ValueError("no JSON, exit=%d, stderr=%s" % (r.returncode, r.stderr[-4000:]))
             result=json.loads(r.stdout)
             counts=result["counts"]
             baseline_ok=True

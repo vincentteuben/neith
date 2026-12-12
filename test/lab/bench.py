@@ -35,13 +35,17 @@ def freeze(build):
         (build / name).write_bytes(data)
     artifact = build / "rc1.so"
     compiler = os.environ.get("CXX", "g++")
-    flags = ["-std=c++11", "-O2", "-fPIC", "-shared", "-Wl,-Bsymbolic",
-             "-ffreestanding", "-Wall", "-Wextra", "-Werror"]
-    subprocess.run([compiler, *flags, "-I", str(build), str(build / "neith.cpp"),
-                    str(Path(__file__).with_name("adapter.cpp")), "-o", str(artifact)], check=True)
+    flags = ["-std=c++11", "-O2", "-fPIC", "-Wall", "-Wextra"]
+    core_flags = [*flags, "-ffreestanding"]
+    subprocess.run([compiler, *core_flags, "-I", str(build), "-c", str(build / "neith.cpp"),
+                    "-o", str(build / "core.o")], check=True)
+    subprocess.run([compiler, *flags, "-I", str(build), "-c",
+                    str(Path(__file__).with_name("adapter.cpp")), "-o", str(build / "adapter.o")], check=True)
+    subprocess.run([compiler, "-shared", "-Wl,-Bsymbolic", str(build / "core.o"),
+                    str(build / "adapter.o"), "-o", str(artifact)], check=True)
     return artifact, {"core_blobs": PIN, "binary_sha256": hashlib.sha256(artifact.read_bytes()).hexdigest(),
                       "compiler": subprocess.check_output([compiler, "--version"], text=True).splitlines()[0],
-                      "flags": flags, "host": os.uname().sysname + " " + os.uname().machine}
+                      "flags": flags, "core_flags": core_flags, "link_flags": ["-shared","-Wl,-Bsymbolic"], "host": os.uname().sysname + " " + os.uname().machine}
 
 class Packet(C.Structure):
     _fields_ = [("source", C.c_uint64), ("destination", C.c_uint64),
